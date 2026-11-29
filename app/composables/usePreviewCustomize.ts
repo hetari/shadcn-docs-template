@@ -603,10 +603,10 @@ export function usePreviewCustomize(options: {
   const modelState = useAsyncData(() => previewDataKey(), () => {
     if (!options.customize.value)
       return Promise.resolve(null);
-    // Customization loads after hydration; buildPreviewModel is not SSR-safe on every demo.
-    if (import.meta.server)
-      return Promise.resolve(null);
     return buildPreviewModel().catch(() => null);
+  }, {
+    // buildPreviewModel is not SSR-safe; client-only fetch avoids caching null in the payload.
+    server: false,
   });
 
   const propsOwnerKey = shallowRef("");
