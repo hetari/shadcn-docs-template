@@ -41,7 +41,9 @@ const lang = computed(() => props.language.replace(LANGUAGE_PREFIX_RE, ""));
 const trimmedCode = computed(() => props.code.trimEnd());
 const IconExtension = computed(() => getIconForLanguageExtension(lang.value));
 
-const serverLines = await highlightCode(trimmedCode.value, lang.value);
+const serverLines = import.meta.server
+  ? await highlightCode(trimmedCode.value, lang.value).catch(() => null)
+  : null;
 const clientLines = useHighlightedCode(
   () => trimmedCode.value,
   () => lang.value,

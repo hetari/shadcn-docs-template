@@ -48,6 +48,7 @@ const rawIndexes = import.meta.glob<string>([
   import: "default",
 });
 
+const PREVIEW_DATA_KEY_SEP = "::";
 const UNRESOLVED_COMPONENT_IMPORT = "\0preview-import-unresolved";
 
 function contentPathToRaw(path: string): string {
@@ -596,13 +597,16 @@ export function usePreviewCustomize(options: {
       options.customize.value ? "1" : "0",
       options.component.value ? "ready" : "pending",
       JSON.stringify(options.initialValues?.value ?? {}),
-    ].join("\0");
+    ].join(PREVIEW_DATA_KEY_SEP);
   }
 
-  const modelState = useAsyncData(previewDataKey, () => {
+  const modelState = useAsyncData(() => previewDataKey(), () => {
     if (!options.customize.value)
       return Promise.resolve(null);
-    return buildPreviewModel();
+    // Customization loads after hydration; buildPreviewModel is not SSR-safe on every demo.
+    if (import.meta.server)
+      return Promise.resolve(null);
+    return buildPreviewModel().catch(() => null);
   });
 
   const propsOwnerKey = shallowRef("");
