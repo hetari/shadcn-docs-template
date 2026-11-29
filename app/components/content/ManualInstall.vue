@@ -7,13 +7,15 @@ const props = defineProps<{
   folder: string;
 }>();
 
-const rawUi = import.meta.glob("../ui/**/*.{vue,ts}", {
+const rawUi = import.meta.glob("../ui/**/*.vue", {
   query: "?raw",
   import: "default",
 });
 
+const uiTypeScripts = import.meta.glob("../ui/**/*.ts");
+
 // Discover all files for this folder
-const files = Object.keys(rawUi)
+const files = [...Object.keys(rawUi), ...Object.keys(uiTypeScripts)]
   .filter(key => key.startsWith(`../ui/${props.folder}/`))
   .map((key) => {
     const filenameWithExt = key.split("/").pop() || "";

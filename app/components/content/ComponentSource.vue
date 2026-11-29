@@ -18,12 +18,12 @@ const props = withDefaults(
   },
 );
 
-const rawDemos = import.meta.glob("../demo/**/*.{vue,ts}", {
+const rawDemos = import.meta.glob("../demo/**/*.vue", {
   query: "?raw",
   import: "default",
 });
 
-const rawUi = import.meta.glob("../ui/**/*.{vue,ts}", {
+const rawUi = import.meta.glob("../ui/**/*.vue", {
   query: "?raw",
   import: "default",
 });
@@ -44,6 +44,24 @@ async function getCode() {
     const rawCode = await loader();
     return fixImport(rawCode as string);
   }
+
+  const candidates = [
+    `ui/${props.name}.${props.language}`,
+    `ui/${nameL}/${props.name}.${props.language}`,
+    `demo/${props.name}.${props.language}`,
+    `demo/${props.name}Demo.${props.language}`,
+  ];
+
+  for (const path of candidates) {
+    try {
+      const rawCode = await $fetch<string>("/api/component-source", { query: { path } });
+      return fixImport(rawCode);
+    }
+    catch {
+      // try next path
+    }
+  }
+
   return "";
 }
 
