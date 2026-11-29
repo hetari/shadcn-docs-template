@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+### Minor Changes
+
+- 0b3648f: ### Highlights
+  - **Live preview customize**: Component previews support a customize panel with live prop controls, replay, and generated source updates.
+  - **Nuxt 4.7**: Upgrade Nuxt to `^4.7.0` and align dependencies with the current stack.
+  - **Testing**: Add Vitest for preview control and template helpers.
+
 ## 1.1.0
 
 ### Minor Changes
