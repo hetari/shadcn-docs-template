@@ -15,6 +15,7 @@ import {
   highlightCode,
   useHighlightedCode,
 } from "@/components/ui/code-block";
+import { LANGUAGE_PREFIX_RE } from "~/lib/regexp/ui";
 
 const props = withDefaults(
   defineProps<{
@@ -35,8 +36,6 @@ const props = withDefaults(
     preview: false,
   },
 );
-
-const LANGUAGE_PREFIX_RE = /^language-/;
 
 const lang = computed(() => props.language.replace(LANGUAGE_PREFIX_RE, ""));
 const trimmedCode = computed(() => props.code.trimEnd());
@@ -76,11 +75,18 @@ const contentClass = computed(() =>
   ),
 );
 
-const rootClass = computed(() =>
+const codeBlockClass = computed(() =>
   cn(
-    "not-prose -mx-1 my-6 md:-mx-1",
-    props.preview && "my-0 rounded-none rounded-b-lg border-x-0 border-t border-b-0",
-    props.class,
+    "m-0 overflow-hidden rounded-lg border-0 bg-accent dark:bg-accent",
+    props.preview && "my-0",
+    props.preview && props.class,
+  ),
+);
+
+const wrapperClass = computed(() =>
+  cn(
+    !props.preview && "not-prose my-6 rounded-xl bg-accent p-1 text-foreground first:mt-0",
+    !props.preview && props.class,
   ),
 );
 </script>
@@ -98,27 +104,29 @@ const rootClass = computed(() =>
     </CodeBlockContent>
   </template>
 
-  <CodeBlock v-else data-docs-code :class="rootClass">
-    <CodeBlockHeader v-if="title">
-      <CodeBlockTitle class="flex items-center gap-2 font-mono font-normal">
-        <component :is="IconExtension" v-if="IconExtension" class="size-4 opacity-70" />
-        {{ title }}
-      </CodeBlockTitle>
-      <CodeBlockActions>
+  <div v-else :class="wrapperClass">
+    <CodeBlock data-docs-code :class="codeBlockClass">
+      <CodeBlockHeader v-if="title">
+        <CodeBlockTitle class="flex items-center gap-2 font-mono font-normal">
+          <component :is="IconExtension" v-if="IconExtension" class="size-4 opacity-70" />
+          {{ title }}
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton :value="trimmedCode" />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockActions v-else>
         <CodeBlockCopyButton :value="trimmedCode" />
       </CodeBlockActions>
-    </CodeBlockHeader>
-    <CodeBlockActions v-else>
-      <CodeBlockCopyButton :value="trimmedCode" />
-    </CodeBlockActions>
-    <CodeBlockContent :line-numbers="lineNumbers" :class="contentClass">
-      <CodeBlockLine
-        v-for="(line, index) in lines"
-        :key="index"
-        :variant="lineVariant(index)"
-      >
-        <CodeBlockToken v-for="(token, i) in line" :key="i" :token="token" />
-      </CodeBlockLine>
-    </CodeBlockContent>
-  </CodeBlock>
+      <CodeBlockContent :line-numbers="lineNumbers" :class="contentClass">
+        <CodeBlockLine
+          v-for="(line, index) in lines"
+          :key="index"
+          :variant="lineVariant(index)"
+        >
+          <CodeBlockToken v-for="(token, i) in line" :key="i" :token="token" />
+        </CodeBlockLine>
+      </CodeBlockContent>
+    </CodeBlock>
+  </div>
 </template>

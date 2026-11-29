@@ -48,7 +48,14 @@ const { data, error } = useFetch<{
   },
 });
 
+const revealStars = shallowRef(false);
+onNuxtReady(() => {
+  revealStars.value = true;
+});
+
 const starCount = computed<number | null>(() => {
+  if (!revealStars.value)
+    return null;
   return data.value?.stargazers_count ?? cached.value?.count ?? null;
 });
 
@@ -98,7 +105,7 @@ const stars = computed<string | null>(() => {
         {{ stars }}
       </span>
       <span
-        v-else-if="error"
+        v-else-if="revealStars && error"
         class="text-xs text-muted-foreground tabular-nums"
       >
         —

@@ -1,13 +1,11 @@
 <script setup lang="ts">
+import { FILE_EXT_RE, uiFolderPathPattern } from "~/lib/regexp/ui";
 import ComponentSource from "./ComponentSource.vue";
 import Step from "./Step.vue";
 
 const props = defineProps<{
   folder: string;
 }>();
-
-const FILE_EXT_RE = /\.(vue|ts)$/;
-const UI_PATH_RE = (folder: string) => new RegExp(`^../ui/${folder}/`);
 
 const rawUi = import.meta.glob("../ui/**/*.{vue,ts}", {
   query: "?raw",
@@ -21,7 +19,7 @@ const files = Object.keys(rawUi)
     const filenameWithExt = key.split("/").pop() || "";
     const name = filenameWithExt.replace(FILE_EXT_RE, "");
     const ext = filenameWithExt.split(".").pop() || "vue";
-    const pathInFolder = key.replace(UI_PATH_RE(props.folder), "").replace(FILE_EXT_RE, "");
+    const pathInFolder = key.replace(uiFolderPathPattern(props.folder), "").replace(FILE_EXT_RE, "");
 
     return {
       name,

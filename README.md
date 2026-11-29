@@ -25,7 +25,7 @@ For more information, please visit the [Documentation](https://shadcn-docs-templ
 
 ## 🛠️ Tech Stack
 
-- [Nuxt 4](https://nuxt.com)
+- [Nuxt 4.7](https://nuxt.com)
 - [Vue 3](https://vuejs.org)
 - [Nuxt Content v3](https://content.nuxt.com)
 - [Tailwind CSS v4](https://tailwindcss.com)

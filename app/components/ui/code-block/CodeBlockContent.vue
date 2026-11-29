@@ -40,13 +40,11 @@ function getText(nodes: VNode[]): string | null {
   return text;
 }
 
-const TRAILING_NEWLINE_RE = /\n$/;
-
 function getLines() {
   if (!props.lineNumbers)
     return null;
   const text = getText(slots.default?.() ?? []);
-  return text === null ? null : text.replace(TRAILING_NEWLINE_RE, "").split("\n");
+  return text === null ? null : text.replace(/\n$/, "").split("\n");
 }
 </script>
 
@@ -59,15 +57,14 @@ function getLines() {
     dir="ltr"
     tabindex="0"
     :style="{ counterReset: `line ${startLine - 1}` }"
-    :class="
-      cn(
-        `
-          scroll-fade-x data-wrap:scroll-fade-y min-h-0 min-w-0 scrollbar-thin overflow-auto p-3 text-start font-mono leading-relaxed outline-none
-          group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
-          group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
-        `,
-        props.class,
-      )"
+    :class="cn(
+      `
+        min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
+        group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
+        group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
+      `,
+      props.class,
+    )"
   >
     <Primitive
       as="code"

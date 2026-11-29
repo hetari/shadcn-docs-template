@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import * as LucideIcons from "@lucide/vue";
 import { computed } from "vue";
+import { ICON_PREFIX_RE, LUCIDE_PREFIX_RE } from "~/lib/regexp/ui";
 
 const props = defineProps<{
   name: string;
   class?: string;
 }>();
-
-// Move regular expressions to module scope to avoid re-compilation on every render
-const LUCIDE_PREFIX_RE = /^lucide:/;
-const ICON_PREFIX_RE = /^icon-/;
 
 const iconComponent = computed(() => {
   // Remove prefixes

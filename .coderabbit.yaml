@@ -9,6 +9,8 @@ tone_instructions: >-
   elaborate or provide detailed explanations when requested.
 
 reviews:
+  path_filters:
+    - "!**/app/components/ui/**"
   path_instructions:
     - path: "**/*.vue"
       instructions: |

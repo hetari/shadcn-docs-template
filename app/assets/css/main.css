@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "shadcn-vue/tailwind.css";
 @import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));

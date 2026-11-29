@@ -28,6 +28,7 @@ export default withNuxt(
             {
               ignore: [
                 "not-prose",
+                "scroll-fade",
                 "scroll-fade-x",
                 "^data-wrap:",
                 "^group-",
@@ -96,6 +97,15 @@ export default withNuxt(
             preferSingleLine: true,
             printWidth: 180,
           },
+        },
+      },
+      {
+        files: [
+          "app/components/ui/**",
+        ],
+        rules: {
+          "e18e/prefer-static-regex": "off",
+          "regexp/no-useless-assertions": "off",
         },
       },
     ],

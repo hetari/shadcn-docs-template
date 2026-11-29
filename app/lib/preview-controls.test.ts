@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { inferControlsFromSource, parseCvaVariantOptions } from "./preview-controls";
+
+describe("parseCvaVariantOptions", () => {
+  it("keeps numeric variant keys as numbers", () => {
+    const source = `
+      const buttonVariants = cva("base", {
+        variants: {
+          size: {
+            10: "small",
+            20: "large",
+          },
+        },
+      });
+    `;
+    const options = parseCvaVariantOptions(source, "size");
+    expect(options).toEqual({ 10: 10, 20: 20 });
+  });
+});
+
+describe("inferControlsFromSource", () => {
+  it("ignores defineProps mentions inside string literals", () => {
+    const source = `<script setup lang="ts">
+const example = 'defineProps<{ count?: string }>()';
+const props = withDefaults(defineProps<{ count?: number }>(), { count: 12 });
+</script>`;
+    const controls = inferControlsFromSource(source);
+    expect(controls.count?.value).toBe(12);
+    expect(typeof controls.count?.value).toBe("number");
+  });
+
+  it("does not treat concatenated string defaults as literals", () => {
+    const source = `<script setup lang="ts">
+const props = withDefaults(defineProps<{ title?: string }>(), {
+  title: 'a' + 'b',
+});
+</script>`;
+    const controls = inferControlsFromSource(source);
+    expect(controls.title?.supplied).not.toBe(true);
+  });
+
+  it("parses factory defaults with brackets inside strings", () => {
+    const source = `<script setup lang="ts">
+const props = withDefaults(defineProps<{ items?: string[]; count?: number }>(), {
+  items: () => ["("],
+  count: 12,
+});
+</script>`;
+    const controls = inferControlsFromSource(source);
+    expect(controls.count?.value).toBe(12);
+  });
+});

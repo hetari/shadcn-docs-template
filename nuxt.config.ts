@@ -42,6 +42,7 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   modules: [
+    "magic-regexp/nuxt",
     "shadcn-nuxt",
     "@vueuse/nuxt",
     "@nuxtjs/color-mode",
@@ -267,7 +268,7 @@ export default defineNuxtConfig({
     extractSerializablePageMeta: true,
     inlineErrorRendering: true,
     payloadExtraction: "client",
-    ssrStreaming: true,
+    ssrStreaming: false,
     prefetchPreloadTags: true,
     defaults: {
       navigateTo: {

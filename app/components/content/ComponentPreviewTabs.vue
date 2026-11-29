@@ -1,46 +1,347 @@
 <script setup lang="ts">
 import type { Component, HTMLAttributes } from "vue";
+import { RefreshCw, SlidersHorizontal } from "@lucide/vue";
+import { useMediaQuery, usePreferredReducedMotion, useTimeoutFn } from "@vueuse/core";
 import { cn } from "cn";
+import type { ControlValue } from "~/lib/preview-controls";
 
-const props = withDefaults(
-  defineProps<{
-    component: string | Component;
-    class?: HTMLAttributes["class"];
-    hideCode?: boolean;
-    chromeLessOnMobile?: boolean;
-    align?: "center" | "start" | "end";
-  }>(),
-  {
-    align: "center",
-  },
-);
-// const tab = ref<"preview" | "code">("preview");
+const {
+  component,
+  componentName,
+  resolvedPath,
+  class: className,
+  hideCode = false,
+  chromeLessOnMobile = false,
+  align = "center",
+  customize = false,
+  replay = false,
+  customizeTarget,
+  values,
+  customizeSlot = "Preview",
+} = defineProps<{
+  component: Component;
+  componentName: string;
+  resolvedPath: string | null;
+  class?: HTMLAttributes["class"];
+  hideCode?: boolean;
+  chromeLessOnMobile?: boolean;
+  align?: "center" | "start" | "end";
+  customize?: boolean | string;
+  replay?: boolean | string;
+  customizeTarget?: string;
+  values?: Record<string, ControlValue>;
+  customizeSlot?: string;
+}>();
+
+function flagOn(value: boolean | string | undefined) {
+  return value === true || value === "true";
+}
+
+const customizeOn = computed(() => flagOn(customize));
+const replayOn = computed(() => flagOn(replay));
+const rerunKey = shallowRef(0);
+const showPanelBody = shallowRef(false);
+const queuedRerun = shallowRef(0);
+const nuxtApp = useNuxtApp();
+const replayReady = shallowRef(import.meta.client && !nuxtApp.isHydrating);
+const isMobile = useMediaQuery("(max-width: 767px)");
+const reducedMotion = usePreferredReducedMotion();
+const panelId = useId();
+const frameRef = useTemplateRef<HTMLElement>("previewFrame");
+const panelRef = useTemplateRef<HTMLElement>("previewControls");
+if (import.meta.client && !replayReady.value) {
+  nuxtApp.hooks.hookOnce("app:suspense:resolve", () => {
+    replayReady.value = true;
+    if (queuedRerun.value)
+      rerunKey.value += queuedRerun.value;
+  });
+}
+
+const { usePreviewCustomize } = await import("~/composables/usePreviewCustomize");
+const {
+  activeComponent,
+  boundProps,
+  controls,
+  controlsOpen,
+  copySource,
+  hasControls,
+  previewDynamic,
+  setControl,
+  showCustomizeSlot,
+  slotText,
+  toggleControlsPanel,
+} = usePreviewCustomize({
+  customize: customizeOn,
+  component: toRef(() => component),
+  resolvedPath: toRef(() => resolvedPath),
+  componentName: toRef(() => componentName),
+  customizeTarget: toRef(() => customizeTarget),
+  initialValues: toRef(() => values),
+  customizeSlot: toRef(() => customizeSlot),
+});
+
+const showControlsButton = computed(() => {
+  if (!customizeOn.value)
+    return false;
+  if (previewDynamic.value)
+    return hasControls.value;
+  return true;
+});
+const showToolbar = computed(() => replayOn.value || showControlsButton.value);
+const stageAlignClass = computed(() => {
+  if (align === "end")
+    return "items-end";
+  if (align === "start")
+    return "items-start";
+  return "items-center";
+});
+const stageStageClass = computed(() => cn(
+  "max-h-[min(80svh,56rem)] min-h-100",
+  chromeLessOnMobile && "max-sm:min-h-0",
+));
+const stageViewportClass = computed(() => "h-full min-h-0 overscroll-contain");
+const stageContentClass = computed(() => cn(
+  "flex min-h-100 w-max min-w-full justify-center px-6 py-16 sm:px-10",
+  stageAlignClass.value,
+  chromeLessOnMobile && "max-sm:min-h-0 max-sm:py-8",
+));
+const previewIs = computed(() => (customizeOn.value ? activeComponent.value : component));
+const previewKey = computed(() => (replayOn.value ? `${componentName}:${rerunKey.value}` : componentName));
+const previewProps = computed(() => (customizeOn.value ? boundProps.value : {}));
+
+const toolbarButtonClass = `
+  flex size-8 items-center justify-center rounded-lg bg-accent text-muted-foreground transition-colors outline-none
+  hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50
+`;
+
+const PANEL_OPEN_EASE = "0.23,1,0.32,1";
+const PANEL_CLOSE_EASE = "0.64,0,0.78,0";
+const PANEL_OPEN_SECONDS = 0.6;
+const PANEL_CLOSE_SECONDS = 0.4;
+
+type GsapContext = ReturnType<typeof import("gsap").gsap.context>;
+let motion: GsapContext | undefined;
+type PanelEase = ReturnType<typeof import("gsap/CustomEase").CustomEase.create>;
+const PANEL_FALLBACK_OPEN_EASE = "power3.out";
+const PANEL_FALLBACK_CLOSE_EASE = "power2.in";
+let panelOpenEase: PanelEase | undefined;
+let panelCloseEase: PanelEase | undefined;
+let panelEaseReady: Promise<void> | undefined;
+
+function loadPanelEase() {
+  panelEaseReady ??= (async () => {
+    const { gsap } = await import("gsap");
+    const { CustomEase } = await import("gsap/CustomEase");
+    gsap.registerPlugin(CustomEase);
+    panelOpenEase = CustomEase.create("preview-panel-open", PANEL_OPEN_EASE);
+    panelCloseEase = CustomEase.create("preview-panel-close", PANEL_CLOSE_EASE);
+  })();
+  return panelEaseReady;
+}
+
+function panelEaseFor(open: boolean) {
+  if (open)
+    return panelOpenEase ?? PANEL_FALLBACK_OPEN_EASE;
+  return panelCloseEase ?? PANEL_FALLBACK_CLOSE_EASE;
+}
+
+function resetPreviewScroll() {
+  frameRef.value
+    ?.querySelector<HTMLElement>("[data-slot=\"preview-stage\"] [data-reka-scroll-area-viewport]")
+    ?.scrollTo({ top: 0, left: 0 });
+}
+
+function replayPreview() {
+  if (!replayReady.value) {
+    queuedRerun.value += 1;
+    return;
+  }
+  rerunKey.value += 1;
+}
+
+watch(rerunKey, () => {
+  nextTick(resetPreviewScroll);
+});
+
+function panelSize(open: boolean) {
+  const mobile = isMobile.value;
+  return {
+    width: mobile ? "100%" : (open ? 250 : 0),
+    height: mobile ? (open ? 250 : 0) : "auto",
+  };
+}
+
+async function positionPanel(animate: boolean) {
+  if (!customizeOn.value || !import.meta.client)
+    return;
+
+  if (!frameRef.value || !panelRef.value)
+    return;
+
+  const { gsap } = await import("gsap");
+  const frame = frameRef.value;
+  const panel = panelRef.value;
+  if (!frame || !panel)
+    return;
+
+  motion ??= gsap.context(() => {}, frame);
+  const open = controlsOpen.value;
+  const reduced = reducedMotion.value === "reduce";
+
+  motion.add(() => {
+    const size = panelSize(open);
+    if (!animate || reduced) {
+      gsap.killTweensOf(panel);
+      gsap.set(panel, { ...size, autoAlpha: open ? 1 : 0, overwrite: true });
+      return;
+    }
+
+    gsap.to(panel, {
+      ...size,
+      autoAlpha: open ? 1 : 0,
+      duration: open ? PANEL_OPEN_SECONDS : PANEL_CLOSE_SECONDS,
+      ease: panelEaseFor(open),
+      overwrite: "auto",
+    });
+  });
+}
+
+onMounted(() => {
+  if (!customizeOn.value)
+    return;
+  void loadPanelEase();
+  // Style the shell after hydration checks finish, so the closed panel
+  // still matches the server HTML during the mount flush.
+  nextTick(() => {
+    void positionPanel(false);
+  });
+});
+
+const { start: startHidePanelBody, stop: stopHidePanelBody } = useTimeoutFn(() => {
+  if (!controlsOpen.value)
+    showPanelBody.value = false;
+}, PANEL_CLOSE_SECONDS * 1000, { immediate: false });
+
+onUnmounted(() => {
+  motion?.revert();
+});
+
+watch(controlsOpen, (open) => {
+  stopHidePanelBody();
+
+  if (open) {
+    showPanelBody.value = true;
+    void positionPanel(true);
+    return;
+  }
+
+  void positionPanel(true);
+  startHidePanelBody();
+});
+
+watch(isMobile, () => {
+  void positionPanel(false);
+});
+
+watch(hasControls, async (visible) => {
+  if (!visible)
+    return;
+  await nextTick();
+  await positionPanel(false);
+});
 </script>
 
 <template>
-  <div :class="cn('group relative mt-4 mb-12 flex flex-col gap-2 rounded-lg border', props.class)">
-    <div data-slot="preview">
-      <!-- preview -->
+  <div
+    ref="previewFrame"
+    :class="cn('not-prose my-6 flex flex-col gap-1 rounded-xl bg-accent p-1 text-foreground first:mt-0', className)"
+  >
+    <div
+      data-slot="preview"
+      class="relative flex min-w-0 flex-col rounded-lg bg-background md:flex-row"
+    >
       <div
-        :data-align="align"
-        :class="
-          cn(
-            'flex w-full justify-center',
-            props.align === 'end' ? 'items-end' : props.align === 'start' ? 'items-start' : 'items-center',
-            chromeLessOnMobile ? 'sm:p-10' : 'h-112.5 p-10',
-          )
-        "
+        data-slot="preview-stage"
+        class="relative flex min-h-0 min-w-0 flex-col md:flex-1"
+        :class="stageStageClass"
       >
-        <component :is="component" />
+        <ScrollArea
+          horizontal
+          type="auto"
+          class="size-full min-h-0 min-w-0"
+          :viewport-class="stageViewportClass"
+        >
+          <div :class="stageContentClass">
+            <component
+              :is="previewIs"
+              v-if="previewIs"
+              :key="previewKey"
+              v-bind="previewProps"
+            >
+              <template v-if="customizeOn && showCustomizeSlot">
+                {{ slotText }}
+              </template>
+            </component>
+          </div>
+        </ScrollArea>
+
+        <!-- Outside the scrollport so replay and controls stay put while the preview scrolls. -->
+        <div
+          v-if="showToolbar"
+          class="absolute top-3 right-3 z-10 flex items-center gap-2"
+        >
+          <button
+            v-if="replayOn"
+            type="button"
+            :class="toolbarButtonClass"
+            aria-label="Replay"
+            title="Replay"
+            @click="replayPreview"
+          >
+            <RefreshCw class="size-3.5" />
+          </button>
+          <button
+            v-if="showControlsButton"
+            type="button"
+            :class="[toolbarButtonClass, controlsOpen && 'text-foreground']"
+            :aria-expanded="controlsOpen"
+            :aria-controls="panelId"
+            aria-label="Controls"
+            title="Controls"
+            @click="toggleControlsPanel()"
+          >
+            <SlidersHorizontal class="size-3.5" />
+          </button>
+        </div>
       </div>
+
       <div
-        v-if="!hideCode"
-        data-slot="code"
-        class="overflow-hidden **:data-docs-code:m-0! **:data-docs-code:rounded-t-none **:data-docs-code:border-t"
+        v-if="showControlsButton"
+        :id="panelId"
+        ref="previewControls"
+        data-slot="preview-controls"
+        :data-state="controlsOpen ? 'open' : 'closed'"
+        class="relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full"
+        :inert="!controlsOpen"
       >
-        <slot />
-        <!-- {{source}} -->
+        <div class="absolute inset-y-0 left-0 p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-[250px] md:pl-0">
+          <PreviewControlsPanel
+            v-if="showPanelBody && controls"
+            :panel-id="panelId"
+            :controls="controls"
+            :source="copySource"
+            @change="setControl"
+          />
+        </div>
       </div>
+    </div>
+
+    <div
+      v-if="!hideCode"
+      data-slot="preview-code"
+      class="overflow-hidden rounded-lg **:data-docs-code:m-0! **:data-docs-code:rounded-lg **:data-docs-code:border-0"
+    >
+      <slot />
     </div>
   </div>
 </template>

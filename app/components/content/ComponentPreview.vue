@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue";
+import type { HTMLAttributes, Component as VueComponent } from "vue";
+import type { ControlValue } from "~/lib/preview-controls";
 
 const props = defineProps<{
   name: string;
@@ -7,24 +8,38 @@ const props = defineProps<{
   description?: string;
   hideCode?: boolean;
   class?: HTMLAttributes["class"];
+  /** Show the customize button and live prop panel */
+  customize?: boolean | string;
+  /** Show the replay button, which remounts the preview */
+  replay?: boolean | string;
+  /** Override the UI component used for customize controls, even when the demo has inferable children */
+  customizeTarget?: string;
+  /** Default prop values for the customize panel */
+  values?: Record<string, ControlValue>;
+  /** Default slot text when previewing a leaf UI component */
+  customizeSlot?: string;
 }>();
 
-// Map all demo and ui components
 const demos = import.meta.glob("../demo/**/*.vue");
 const ui = import.meta.glob(["../ui/*/*.vue", "../ui/*.vue"]);
 
-function getLoader() {
+function resolveComponentEntry(): { loader: (() => Promise<unknown>) | undefined; path: string | null } {
   const nameL = props.name.toLowerCase();
-  return (
-    demos[`../demo/${props.name}.vue`]
-    || demos[`../demo/${props.name}/index.vue`]
-    || ui[`../ui/${nameL}/${props.name}.vue`]
-    || ui[`../ui/${props.name}.vue`]
-  );
+  const candidates: Array<{ path: string; loader: (() => Promise<unknown>) | undefined }> = [
+    { path: `../demo/${props.name}.vue`, loader: demos[`../demo/${props.name}.vue`] },
+    { path: `../demo/${props.name}/index.vue`, loader: demos[`../demo/${props.name}/index.vue`] },
+    { path: `../ui/${nameL}/${props.name}.vue`, loader: ui[`../ui/${nameL}/${props.name}.vue`] },
+    { path: `../ui/${props.name}.vue`, loader: ui[`../ui/${props.name}.vue`] },
+  ];
+
+  const match = candidates.find(entry => entry.loader);
+  return { loader: match?.loader, path: match?.path ?? null };
 }
 
-const loader = getLoader();
-const Component = loader ? defineAsyncComponent(loader as any) : null;
+const { loader, path: resolvedPath } = resolveComponentEntry();
+const Component = loader
+  ? defineAsyncComponent(loader as () => Promise<{ default: VueComponent }>)
+  : null;
 </script>
 
 <template>
@@ -36,7 +51,20 @@ const Component = loader ? defineAsyncComponent(loader as any) : null;
     not found.
   </p>
 
-  <ComponentPreviewTabs v-else :class="props.class" :align :hide-code :component="Component">
+  <ComponentPreviewTabs
+    v-else
+    :class="props.class"
+    :align
+    :hide-code
+    :component="Component"
+    :component-name="name"
+    :resolved-path="resolvedPath"
+    :customize
+    :replay
+    :customize-target
+    :values
+    :customize-slot="customizeSlot ?? 'Preview'"
+  >
     <ComponentSource v-if="!hideCode" :name :collapsible="false" />
   </ComponentPreviewTabs>
 </template>

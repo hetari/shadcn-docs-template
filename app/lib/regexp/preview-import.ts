@@ -1,0 +1,142 @@
+import {
+  anyOf,
+  caseInsensitive,
+  charNotIn,
+  createRegExp,
+  exactly,
+  global,
+  maybe,
+  oneOrMore,
+  whitespace,
+  wordBoundary,
+  wordChar,
+} from "magic-regexp";
+
+/** `import { … } from "…"` or `import { … } from '…'` tail (path in capture group). */
+const IMPORT_FROM_QUOTED = exactly(
+  whitespace,
+  "from",
+  whitespace,
+  anyOf(
+    exactly("\"", oneOrMore(charNotIn("\"")).grouped(), "\""),
+    exactly("'", oneOrMore(charNotIn("'")).grouped(), "'"),
+  ),
+);
+
+/** Module path from import patterns that pair quote-specific captures. */
+export function importModuleSpecifier(
+  match: RegExpMatchArray,
+  pathGroup: number,
+): string | undefined {
+  const path = match[pathGroup] ?? match[pathGroup + 1];
+  return path?.length ? path : undefined;
+}
+
+export const DEFAULT_IMPORT_RE = createRegExp(
+  exactly("import"),
+  whitespace,
+  oneOrMore(wordChar).grouped(),
+  IMPORT_FROM_QUOTED,
+  [global],
+);
+
+export const NAMED_IMPORT_RE = createRegExp(
+  exactly("import"),
+  whitespace,
+  exactly("{", oneOrMore(charNotIn("}")).grouped(), "}"),
+  IMPORT_FROM_QUOTED,
+  [global],
+);
+
+export const MIXED_IMPORT_RE = createRegExp(
+  exactly("import"),
+  whitespace,
+  oneOrMore(wordChar).grouped(),
+  exactly(","),
+  whitespace,
+  exactly("{", oneOrMore(charNotIn("}")).grouped(), "}"),
+  IMPORT_FROM_QUOTED,
+  [global],
+);
+
+export const IMPORT_AS_RE = createRegExp(
+  exactly(
+    maybe(exactly("type"), whitespace),
+    oneOrMore(wordChar).grouped(),
+    maybe(exactly(whitespace, "as", whitespace), oneOrMore(wordChar).grouped()),
+  ).at.lineStart().at.lineEnd(),
+);
+
+export const TYPE_IMPORT_SEGMENT_RE = createRegExp(
+  exactly(
+    whitespace.times.any(),
+    exactly("type"),
+    whitespace,
+  ).at.lineStart(),
+  new Set([caseInsensitive]),
+);
+
+export const TYPE_ONLY_IMPORT_LINE_RE = createRegExp(
+  exactly(
+    whitespace.times.any(),
+    exactly("import"),
+    whitespace,
+    exactly("type"),
+    wordBoundary,
+  ).at.lineStart(),
+);
+
+export const REEXPORT_FROM_RE = createRegExp(
+  exactly("export"),
+  whitespace,
+  exactly("{", oneOrMore(charNotIn("}")).grouped(), "}"),
+  whitespace,
+  exactly("from"),
+  whitespace,
+  anyOf(
+    exactly("\"", oneOrMore(charNotIn("\"")).grouped(), "\""),
+    exactly("'", oneOrMore(charNotIn("'")).grouped(), "'"),
+  ),
+  [global],
+);
+
+export const EXPORT_STAR_FROM_RE = createRegExp(
+  exactly("export"),
+  whitespace,
+  exactly("*"),
+  whitespace,
+  exactly("from"),
+  whitespace,
+  anyOf(
+    exactly("\"", oneOrMore(charNotIn("\"")).grouped(), "\""),
+    exactly("'", oneOrMore(charNotIn("'")).grouped(), "'"),
+  ),
+  [global],
+);
+
+export const LOCAL_EXPORT_RE = createRegExp(
+  exactly("export"),
+  whitespace,
+  exactly("{", oneOrMore(charNotIn("}")).grouped(), "}")
+    .notBefore(exactly(whitespace, "from")),
+  [global],
+);
+
+export const VARIANT_IMPORT_RE = createRegExp(
+  exactly("import"),
+  whitespace,
+  exactly("type"),
+  whitespace,
+  exactly("{"),
+  maybe(oneOrMore(charNotIn("}"))),
+  "Variants",
+  maybe(oneOrMore(charNotIn("}"))),
+  exactly("}"),
+  whitespace,
+  exactly("from"),
+  whitespace,
+  anyOf(
+    exactly("\"", oneOrMore(charNotIn("\"")).grouped(), "\""),
+    exactly("'", oneOrMore(charNotIn("'")).grouped(), "'"),
+  ),
+);

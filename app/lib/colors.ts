@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HSL_RE, OKLCH_RE, RGB_RE } from "~/lib/regexp/colors";
 import { colors } from "./registry-colors";
 
 const colorSchema = z.object({
@@ -20,11 +21,6 @@ const colorPaletteSchema = z.object({
 });
 
 export type ColorPalette = z.infer<typeof colorPaletteSchema>;
-
-// Move regexes to module scope to avoid re-compilation on every call
-const RGB_RE = /^rgb\((\d+),(\d+),(\d+)\)$/;
-const HSL_RE = /^hsl\(([\d.]+),([\d.]+%),([\d.]+%)\)$/;
-const OKLCH_RE = /^oklch\(([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\)$/;
 
 export function getColorFormat(color: Color) {
   return {
