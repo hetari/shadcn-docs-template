@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { siteConfig } from "~/lib/siteConfig";
-
 const title = "Build your own docs like Shadcn with the power of Nuxt & Vue";
 const description = `A set of beautifully designed components that you can customize, extend, and build on. Start here then make it your own.`;
 
@@ -9,8 +7,6 @@ useSeoMeta({
   description,
   ogTitle: title,
   ogDescription: description,
-  ogImage: siteConfig.ogImage,
-  twitterImage: siteConfig.ogImage,
   twitterCard: "summary_large_image",
 });
 

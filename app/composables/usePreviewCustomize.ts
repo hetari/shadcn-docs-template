@@ -30,6 +30,7 @@ import {
   VUE_EXTENSION_RE,
   VUE_FILE_TO_INDEX_RE,
 } from "~/lib/regexp/preview-customize";
+import { LUCIDE_ICON_SUFFIX_RE, LUCIDE_PASCAL_SEGMENT_RE } from "~/lib/regexp/ui";
 
 type VueModule = { default: Component };
 
@@ -684,17 +685,17 @@ export function usePreviewCustomize(options: {
     if (!missing.length)
       return;
 
-    let icons: Record<string, Component | undefined>;
-    try {
-      icons = await import("@lucide/vue") as unknown as Record<string, Component | undefined>;
-    }
-    catch {
-      return;
-    }
+    const { loadLucideIcon } = await import("~/lib/lucide-icon-loader");
     for (const name of missing) {
-      const icon = icons[aliases[name] ?? name];
-      if (icon)
+      const exportName = aliases[name] ?? name;
+      const kebab = exportName
+        .replace(LUCIDE_ICON_SUFFIX_RE, "")
+        .replace(LUCIDE_PASCAL_SEGMENT_RE, "$1-$2")
+        .toLowerCase();
+      const icon = await loadLucideIcon(kebab);
+      if (icon) {
         registry.set(name, icon);
+      }
     }
   }
 

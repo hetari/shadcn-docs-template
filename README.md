@@ -21,7 +21,7 @@ For more information, please visit the [Documentation](https://shadcn-docs-templ
 - **Integrated Search**: Fast, client & server-side documentation search.
 - **Dynamic OG Images**: Automated social sharing cards via `nuxt-og-image` and Satori.
 - **Syntax Highlighting**: Beautiful code blocks powered by Shiki.
-- **Performance & SEO**: Built-in font and image optimization with `@nuxt/fonts` and `@nuxt/image`.
+- **Performance & SEO**: Built-in font optimization with `@nuxt/fonts`.
 
 ## 🛠️ Tech Stack
 

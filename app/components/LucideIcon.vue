@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import * as LucideIcons from "@lucide/vue";
-import { computed } from "vue";
+import { loadLucideIcon } from "~/lib/lucide-icon-loader";
 import { ICON_PREFIX_RE, LUCIDE_PREFIX_RE } from "~/lib/regexp/ui";
 
 const props = defineProps<{
@@ -8,19 +7,19 @@ const props = defineProps<{
   class?: string;
 }>();
 
-const iconComponent = computed(() => {
-  // Remove prefixes
-  const cleanName = props.name.replace(LUCIDE_PREFIX_RE, "").replace(ICON_PREFIX_RE, "");
+const iconComponent = shallowRef<Awaited<ReturnType<typeof loadLucideIcon>>>(null);
 
-  // Convert kebab-case to PascalCase (e.g., 'house' -> 'House', 'arrow-left' -> 'ArrowLeft')
-  const pascalName = cleanName
-    .split("-")
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
+function kebabIconName(raw: string) {
+  return raw.replace(LUCIDE_PREFIX_RE, "").replace(ICON_PREFIX_RE, "");
+}
 
-  // Check for the icon in the LucideIcons object
-  return (LucideIcons as any)[pascalName] || (LucideIcons as any)[`${pascalName}Icon`] || null;
-});
+watch(
+  () => props.name,
+  async (raw) => {
+    iconComponent.value = await loadLucideIcon(kebabIconName(raw));
+  },
+  { immediate: true },
+);
 </script>
 
 <template>

@@ -2,6 +2,8 @@
 import { MAIN_NAVIGATION } from "~/lib/navigation";
 import { siteConfig } from "~/lib/siteConfig";
 
+const CommandMenu = defineAsyncComponent(() => import("~/components/CommandMenu.vue"));
+
 const { data } = await useNavigation();
 const docData = computed(() => data.value!.find(i => i.stem === "docs")!);
 </script>
@@ -25,7 +27,9 @@ const docData = computed(() => data.value!.find(i => i.stem === "docs")!);
         <MainNav :items="MAIN_NAVIGATION" class="hidden lg:flex" />
         <div class="ms-auto flex items-center gap-2 md:flex-1 md:justify-end">
           <div class="hidden w-full flex-1 md:flex md:w-auto md:flex-none">
-            <CommandMenu :tree="docData" :nav-items="MAIN_NAVIGATION" />
+            <ClientOnly>
+              <CommandMenu :tree="docData" :nav-items="MAIN_NAVIGATION" />
+            </ClientOnly>
           </div>
           <Separator orientation="vertical" class="ml-2 hidden h-4! lg:block" />
           <GitHubLink />

@@ -1,31 +1,22 @@
 <script setup lang="ts">
-defineProps({
-  title: String,
-  description: String,
-});
+withDefaults(
+  defineProps<{
+    title?: string;
+    description?: string;
+  }>(),
+  {
+    title: "shadcn-docs-template",
+    description: "Documentation template for Nuxt",
+  },
+);
 </script>
 
 <template>
-  <div
-    class="flex size-full bg-black text-white"
-    :style="{ fontFamily: 'Geist' }"
-  >
-    <div
-      class="absolute inset-y-0 left-16 flex w-px"
-      :style="{ borderLeft: '1px dashed #44403c' }"
-    />
-    <div
-      class="absolute inset-y-0 right-16 flex w-px"
-      :style="{ borderLeft: '1px dashed #44403c' }"
-    />
-    <div
-      class="absolute inset-x-0 top-16 flex h-px"
-      :style="{ borderTop: '1px solid #44403c' }"
-    />
-    <div
-      class="absolute inset-x-0 bottom-16 flex h-px"
-      :style="{ borderTop: '1px solid #44403c' }"
-    />
+  <div class="flex size-full bg-black font-[Geist] text-white">
+    <div class="absolute inset-y-0 left-16 flex w-px border-l border-dashed border-stone-600" />
+    <div class="absolute inset-y-0 right-16 flex w-px border-l border-dashed border-stone-600" />
+    <div class="absolute inset-x-0 top-16 flex h-px border-t border-solid border-stone-600" />
+    <div class="absolute inset-x-0 bottom-16 flex h-px border-t border-solid border-stone-600" />
     <div class="absolute right-24 bottom-24 flex flex-row text-white">
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -61,22 +52,19 @@ defineProps({
     </div>
     <div class="absolute inset-32 flex w-4xl flex-col justify-center">
       <div
-        class="flex grow flex-col justify-center leading-[1.1] tracking-tight"
-        :style="{
-          textWrap: 'balance',
-          fontWeight: 600,
-          fontSize: title && title.length > 20 ? 64 : 80,
-          letterSpacing: '-0.04em',
-        }"
+        v-if="title.length > 20"
+        class="flex grow flex-col justify-center text-[64px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance"
       >
         {{ title }}
       </div>
       <div
-        class="grow text-[40px] leading-normal text-stone-400"
-        :style="{
-          fontWeight: 400,
-          textWrap: 'balance',
-        }"
+        v-else
+        class="flex grow flex-col justify-center text-[80px] leading-[1.1] font-semibold tracking-[-0.04em] text-balance"
+      >
+        {{ title }}
+      </div>
+      <div
+        class="grow text-[40px] leading-normal font-normal text-balance text-stone-400"
       >
         {{ description }}
       </div>

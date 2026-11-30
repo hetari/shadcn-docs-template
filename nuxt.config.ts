@@ -2,7 +2,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { createHash } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
+
+const compilerSfcEsmBrowser = fileURLToPath(
+  new URL("./node_modules/@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js", import.meta.url),
+);
 
 // Compute the docs version at BUILD TIME by hashing all .md files.
 // This avoids reading the filesystem at request time, which fails in serverless.
@@ -40,7 +45,10 @@ const DOCS_VERSION = computeDocsVersion();
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
-  devtools: { enabled: true },
+  devtools: { enabled: import.meta.env.DEV },
+  alias: {
+    "@vue/compiler-sfc": compilerSfcEsmBrowser,
+  },
   modules: [
     "magic-regexp/nuxt",
     "shadcn-nuxt",
@@ -53,7 +61,6 @@ export default defineNuxtConfig({
     "nuxt-shiki",
     "@nuxt/fonts",
     "@nuxt/eslint",
-    "@nuxt/image",
   ],
 
   runtimeConfig: {
@@ -109,6 +116,11 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
 
   vite: {
+    resolve: {
+      alias: {
+        "@vue/compiler-sfc": compilerSfcEsmBrowser,
+      },
+    },
     build: {
       chunkSizeWarningLimit: 1024,
       rolldownOptions: {
@@ -116,33 +128,28 @@ export default defineNuxtConfig({
           bundlerTimings: false,
           pluginTimings: false,
         },
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "vue-vendor",
+                test: /node_modules\/(vue|@vue\/)/,
+              },
+              {
+                name: "reka-ui",
+                test: /node_modules\/reka-ui/,
+              },
+            ],
+          },
+        },
       },
     },
     optimizeDeps: {
       include: [
-        "@lucide/vue",
         "class-variance-authority",
         "clsx",
         "cn",
         "reka-ui",
-        "shiki/langs/astro.mjs",
-        "shiki/langs/bash.mjs",
-        "shiki/langs/html.mjs",
-        "shiki/langs/javascript.mjs",
-        "shiki/langs/js.mjs",
-        "shiki/langs/json.mjs",
-        "shiki/langs/markdown.mjs",
-        "shiki/langs/md.mjs",
-        "shiki/langs/toml.mjs",
-        "shiki/langs/ts.mjs",
-        "shiki/langs/tsx.mjs",
-        "shiki/langs/typescript.mjs",
-        "shiki/langs/vue.mjs",
-        "shiki/langs/yaml.mjs",
-        "shiki/themes/github-dark.mjs",
-        "shiki/themes/github-light-default.mjs",
-        "shiki/themes/min-dark.mjs",
-        "shiki/themes/min-light.mjs",
         "tailwind-merge",
       ],
     },
@@ -198,14 +205,32 @@ export default defineNuxtConfig({
   },
 
   fonts: {
+    providers: {
+      adobe: false,
+      bunny: false,
+      fontshare: false,
+      fontsource: false,
+      google: false,
+      googleicons: false,
+    },
     defaults: {
-      weights: [400, 500, 600, 700],
+      weights: ["400 700"],
       styles: ["normal"],
       subsets: ["latin"],
     },
     families: [
-      { name: "Inter", global: true },
-      { name: "Geist", weights: [400, 500, 600], global: true },
+      {
+        name: "Inter",
+        global: true,
+        src: "/fonts/inter-latin-wght-normal.woff2",
+        weight: "400 700",
+      },
+      {
+        name: "Geist",
+        global: true,
+        src: "/fonts/Geist-Variable.woff2",
+        weight: "400 600",
+      },
     ],
   },
   content: {
@@ -214,9 +239,9 @@ export default defineNuxtConfig({
         highlight: false,
       },
     },
-    // required to prevent error related to better-sqlite3 during build and deploy
+    // Node's built-in sqlite works in Node and Bun. better-sqlite3 does not load under Bun.
     experimental: {
-      sqliteConnector: "better-sqlite3",
+      sqliteConnector: "native",
     },
   },
 
@@ -225,6 +250,9 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    alias: {
+      "@vue/compiler-sfc": compilerSfcEsmBrowser,
+    },
     externals: {
       inline: ["vue"],
     },
@@ -233,21 +261,8 @@ export default defineNuxtConfig({
         driver: "memory",
       },
     },
-    rollupConfig: {
-      onwarn(warning, rollupWarn) {
-        if (warning.code === "UNUSED_EXTERNAL_IMPORT") {
-          return;
-        }
-        if (
-          !["CIRCULAR_DEPENDENCY", "EVAL"].includes(warning.code || "")
-          && !warning.message?.includes("Unsupported source map comment")
-        ) {
-          rollupWarn(warning);
-        }
-      },
-    },
     prerender: {
-      failOnError: false,
+      failOnError: true,
       autoSubfolderIndex: false,
     },
   },

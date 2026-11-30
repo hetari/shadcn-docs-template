@@ -57,7 +57,16 @@ if (import.meta.client && !replayReady.value) {
   });
 }
 
-const { usePreviewCustomize } = await import("~/composables/usePreviewCustomize");
+const previewCustomizeOptions = {
+  customize: customizeOn,
+  component: toRef(() => component),
+  resolvedPath: toRef(() => resolvedPath),
+  componentName: toRef(() => componentName),
+  customizeTarget: toRef(() => customizeTarget),
+  initialValues: toRef(() => values),
+  customizeSlot: toRef(() => customizeSlot),
+};
+
 const {
   activeComponent,
   boundProps,
@@ -70,15 +79,9 @@ const {
   showCustomizeSlot,
   slotText,
   toggleControlsPanel,
-} = usePreviewCustomize({
-  customize: customizeOn,
-  component: toRef(() => component),
-  resolvedPath: toRef(() => resolvedPath),
-  componentName: toRef(() => componentName),
-  customizeTarget: toRef(() => customizeTarget),
-  initialValues: toRef(() => values),
-  customizeSlot: toRef(() => customizeSlot),
-});
+} = import.meta.client
+  ? (await import("~/composables/usePreviewCustomize")).usePreviewCustomize(previewCustomizeOptions)
+  : (await import("~/composables/usePreviewCustomize.stub")).usePreviewCustomizeStub(previewCustomizeOptions);
 
 const showControlsButton = computed(() => {
   if (!customizeOn.value)
@@ -324,7 +327,7 @@ watch(hasControls, async (visible) => {
         class="relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full"
         :inert="!controlsOpen"
       >
-        <div class="absolute inset-y-0 left-0 p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-[250px] md:pl-0">
+        <div class="absolute inset-y-0 left-0 p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-62.5 md:pl-0">
           <PreviewControlsPanel
             v-if="showPanelBody && controls"
             :panel-id="panelId"

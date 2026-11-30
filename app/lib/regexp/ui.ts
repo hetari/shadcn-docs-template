@@ -1,4 +1,4 @@
-import { anyOf, createRegExp, exactly } from "magic-regexp";
+import { anyOf, createRegExp, digit, exactly, global, letter } from "magic-regexp";
 
 export const LANGUAGE_PREFIX_RE = createRegExp(exactly("language-").at.lineStart());
 
@@ -15,3 +15,10 @@ export function uiFolderPathPattern(folder: string) {
     exactly(`../ui/${folder}/`).at.lineStart(),
   );
 }
+
+export const LUCIDE_ICON_SUFFIX_RE = createRegExp(exactly("Icon").at.lineEnd());
+
+export const LUCIDE_PASCAL_SEGMENT_RE = createRegExp(
+  exactly(anyOf(digit, letter.lowercase).grouped(), letter.uppercase),
+  [global],
+);
