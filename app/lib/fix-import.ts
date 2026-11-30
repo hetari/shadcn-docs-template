@@ -1,4 +1,4 @@
-const IMPORT_REGEX = /@\/[^/]+\/((?:.*?\/)?(?:components|ui|composables|lib))\/([\w-]+)/g;
+import { FIX_IMPORT_RE } from "~/lib/regexp/fix-import";
 
 function replacement(...args: any[]) {
   const [match, type, component] = args;
@@ -20,5 +20,5 @@ function replacement(...args: any[]) {
 }
 
 export function fixImport(content: string): string {
-  return content.replace(IMPORT_REGEX, replacement);
+  return content.replace(FIX_IMPORT_RE, replacement);
 }

@@ -1,3 +1,5 @@
+import { WHITESPACE_CHAR_RE } from "~~/shared/regexp/search";
+
 /**
  * Scores how well `text` matches `query`: 0 means no match, higher means a
  * stronger match (exact > prefix > word-boundary > plain substring). This is
@@ -6,7 +8,6 @@
  * block behind `rankSearchResult` below.
  */
 
-const WHITESPACE_REGEX = /\s/;
 export function matchScore(text: string, query: string): number {
   const q = query.trim().toLowerCase();
   if (!q) {
@@ -24,7 +25,7 @@ export function matchScore(text: string, query: string): number {
   if (index === 0) {
     return 3;
   }
-  if (WHITESPACE_REGEX.test(t[index - 1] ?? "")) {
+  if (WHITESPACE_CHAR_RE.test(t[index - 1] ?? "")) {
     return 2;
   }
   return 1;

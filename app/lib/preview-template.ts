@@ -11,15 +11,14 @@ import {
   HORIZONTAL_WHITESPACE_ONLY_RE,
   INTERNAL_WHITESPACE_RE,
   NUMBER_LITERAL_RE,
+  OPENING_TAG_WHITESPACE_RE,
   SLOT_MUSTACHE_SPECIAL_RE,
   UNICODE_ESCAPE_HEX_RE,
+  V_PRE_BOUNDARY_RE,
   WHITESPACE_ONLY_RE,
 } from "~/lib/regexp/preview-template";
 import type { ControlValue, FlatControls, GroupedControls, PreviewControls } from "./preview-controls";
 import { controlsToProps, isGroupedControls, PREVIEW_SLOT_TEXT_KEY } from "./preview-controls";
-
-const V_PRE_BOUNDARY_RE = /\bv-pre\b/;
-const OPENING_TAG_WHITESPACE_RE = /\s/;
 
 type ClassifiedControls = {
   grouped: GroupedControls | null;
