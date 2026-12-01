@@ -43,10 +43,29 @@ function getAllMdFiles(dirPath: string, files: string[] = []): string[] {
 
 const DOCS_VERSION = computeDocsVersion();
 
+const tooltipBarrelTypeShim = fileURLToPath(
+  new URL("./app/types/tooltip-barrel-shim.ts", import.meta.url),
+);
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: import.meta.env.DEV },
+  typescript: {
+    tsConfig: {
+      exclude: ["**/*.test.ts", "**/*.spec.ts"],
+      compilerOptions: {
+        paths: {
+          "../app/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+          "../app/components/ui/tooltip/index.ts": [tooltipBarrelTypeShim],
+          "../../app/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+          "../../app/components/ui/tooltip/index.ts": [tooltipBarrelTypeShim],
+          "@/components/ui/tooltip": [tooltipBarrelTypeShim],
+          "@/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+        },
+      },
+    },
+  },
   alias: {
     "@vue/compiler-sfc": compilerSfcEsmBrowser,
   },

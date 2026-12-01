@@ -18,9 +18,13 @@ const isCacheFresh = computed(() => {
   );
 });
 
-const { data, error } = useFetch<{
+type GitHubRepoMeta = {
   stargazers_count: number;
-}>(siteConfig.links.githubAPI, {
+};
+
+const githubApi = siteConfig.links.githubAPI;
+
+const { data, error } = useFetch<GitHubRepoMeta>(githubApi, {
   key: "github-stargazers",
   lazy: true,
   server: false,

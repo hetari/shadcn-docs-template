@@ -53,7 +53,7 @@ function emitClampedNumber(raw: string | number) {
 function decimalPlaces(value: number): number {
   if (!Number.isFinite(value))
     return 0;
-  const [coefficient, exponent = "0"] = value.toString().toLowerCase().split("e");
+  const [coefficient = "0", exponent = "0"] = value.toString().toLowerCase().split("e");
   const dot = coefficient.indexOf(".");
   const fractional = dot === -1 ? 0 : coefficient.length - dot - 1;
   const scaled = fractional - Number(exponent);

@@ -1,4 +1,4 @@
-import { CLI_SCRIPT_EXTENSION_RE, PATH_SEPARATOR_RE } from "~/lib/regexp/nuxt-cli";
+import { CLI_SCRIPT_EXTENSION_RE, PATH_SEPARATOR_RE } from "./regexp/nuxt-cli";
 
 export type NuxtPayloadExtraction = false | "client";
 

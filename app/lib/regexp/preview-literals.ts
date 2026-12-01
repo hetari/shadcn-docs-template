@@ -23,14 +23,14 @@ export const UNICODE_ESCAPE_HEX_RE = createRegExp(
   exactly(
     oneOrMore(charIn("0123456789abcdefABCDEF")).times(4),
   ).at.lineStart().at.lineEnd(),
-  new Set([caseInsensitive]),
+  [caseInsensitive],
 );
 
 export const HEX_BYTE_ESCAPE_RE = createRegExp(
   exactly(
     oneOrMore(charIn("0123456789abcdefABCDEF")).times(2),
   ).at.lineStart().at.lineEnd(),
-  new Set([caseInsensitive]),
+  [caseInsensitive],
 );
 
 function quotedLiteralBody(quote: "\"" | "'") {

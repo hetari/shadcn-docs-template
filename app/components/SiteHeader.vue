@@ -5,7 +5,15 @@ import { siteConfig } from "~/lib/siteConfig";
 const CommandMenu = defineAsyncComponent(() => import("~/components/CommandMenu.vue"));
 
 const { data } = await useNavigation();
-const docData = computed(() => data.value!.find(i => i.stem === "docs")!);
+const docData = computed(() => {
+  const docs = data.value?.find(i => i.stem === "docs");
+  if (!docs)
+    return undefined;
+  return {
+    ...docs,
+    children: docs.children ?? [],
+  };
+});
 </script>
 
 <template>

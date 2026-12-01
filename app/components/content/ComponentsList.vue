@@ -2,7 +2,7 @@
 const { data } = await useNavigation();
 
 const list = computed(() =>
-  (data.value?.[0]?.children.find(item => item.title === "Components")?.children ?? [])
+  (data.value?.[0]?.children?.find(item => item.title === "Components")?.children ?? [])
     .filter(item => item.path !== "/docs/components"),
 );
 </script>

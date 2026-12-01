@@ -3,9 +3,9 @@ import type { HTMLAttributes } from "vue";
 import { Check, Copy } from "@lucide/vue";
 import { cn } from "cn";
 
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ButtonVariants } from "./ui/button";
 import { Button } from "./ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 
 const props = withDefaults(
   defineProps<{
