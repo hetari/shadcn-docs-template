@@ -11,6 +11,8 @@ A production-ready documentation template built with **Nuxt 4.7** and **shadcn-v
 ## 📚 Documentation
 For more information, please visit the [Documentation](https://shadcn-docs-template-hwnwf5.cranl.net).
 
+Vendoring this app inside a monorepo (pnpm workspaces, shared UI package, and so on): see [ADOPTERS.md](./ADOPTERS.md).
+
 ## ✨ Features
 
 - **Nuxt 4.7 & Nuxt Content 3**: Modern, file-based content management with full SSR, SSG, and ISR support.
