@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ConfigProvider, TooltipProvider } from "reka-ui";
+import { Toaster } from "@/components/ui/sonner";
 
 useHead({
   htmlAttrs: {
