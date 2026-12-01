@@ -22,7 +22,7 @@ type GitHubRepoMeta = {
   stargazers_count: number;
 };
 
-const githubApi = siteConfig.links.githubAPI;
+const githubApi = siteConfig.links.githubAPI as `${string}://${string}`;
 
 const { data, error } = useFetch<GitHubRepoMeta>(githubApi, {
   key: "github-stargazers",
