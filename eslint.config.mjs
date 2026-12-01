@@ -108,6 +108,24 @@ export default withNuxt(
           "regexp/no-useless-assertions": "off",
         },
       },
+      {
+        files: [
+          "**/*.{ts,tsx,mts,vue,mjs,cjs,js}",
+        ],
+        ignores: [
+          "app/components/ui/**",
+        ],
+        rules: {
+          "no-restricted-syntax": [
+            "error",
+            {
+              selector: "VariableDeclarator > RegExpLiteral",
+              message:
+                "Use createRegExp from magic-regexp in app/lib/regexp/ instead of a regex literal.",
+            },
+          ],
+        },
+      },
     ],
   ),
 );

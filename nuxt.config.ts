@@ -4,6 +4,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { payloadExtractionForNuxtCommand } from "./app/lib/nuxt-payload-extraction";
 
 const compilerSfcEsmBrowser = fileURLToPath(
   new URL("./node_modules/@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js", import.meta.url),
@@ -282,7 +283,7 @@ export default defineNuxtConfig({
     navigateToEarlyReturn: true,
     extractSerializablePageMeta: true,
     inlineErrorRendering: true,
-    payloadExtraction: "client",
+    payloadExtraction: payloadExtractionForNuxtCommand(process.argv),
     ssrStreaming: false,
     prefetchPreloadTags: true,
     defaults: {
