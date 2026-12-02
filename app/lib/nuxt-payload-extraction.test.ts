@@ -5,12 +5,10 @@ const PAYLOAD_EXTRACTION_OFF_ENV = "NUXT_DOCS_DISABLE_PAYLOAD_EXTRACTION";
 
 describe("payloadExtractionForNuxtCommand", () => {
   beforeEach(() => {
-    // eslint-disable-next-line node/no-process-env -- isolate tests from env set during dev detection
     delete process.env[PAYLOAD_EXTRACTION_OFF_ENV];
   });
 
   afterEach(() => {
-    // eslint-disable-next-line node/no-process-env -- isolate tests from env set during dev detection
     delete process.env[PAYLOAD_EXTRACTION_OFF_ENV];
   });
   it("turns extraction off for nuxt dev", () => {

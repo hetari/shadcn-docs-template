@@ -109,6 +109,24 @@ export default withNuxt(
         },
       },
       {
+        files: ["**/*.{test,spec}.ts"],
+        rules: {
+          "node/no-process-env": "off",
+        },
+      },
+      {
+        files: ["app/lib/nuxt-payload-extraction.ts"],
+        rules: {
+          "node/no-process-env": "off",
+        },
+      },
+      {
+        files: ["app/types/reka-floating-content.d.ts"],
+        rules: {
+          "ts/consistent-type-definitions": "off",
+        },
+      },
+      {
         files: [
           "**/*.{ts,tsx,mts,vue,mjs,cjs,js}",
         ],

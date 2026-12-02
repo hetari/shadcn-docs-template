@@ -52,12 +52,12 @@ function nuxtSubcommand(argv: readonly string[]): string | undefined {
 
 /** Client payload extraction is disabled under `nuxt dev` to avoid NUXT_E7002. */
 export function payloadExtractionForNuxtCommand(argv: readonly string[]): NuxtPayloadExtraction {
-  if (process.env[PAYLOAD_EXTRACTION_OFF_ENV] === "1") // eslint-disable-line node/no-process-env -- forked dev inherits parent flag
+  if (process.env[PAYLOAD_EXTRACTION_OFF_ENV] === "1")
     return false;
 
   const subcommand = nuxtSubcommand(argv);
   if (subcommand === "dev") {
-    process.env[PAYLOAD_EXTRACTION_OFF_ENV] = "1"; // eslint-disable-line node/no-process-env -- propagate to forked dev child
+    process.env[PAYLOAD_EXTRACTION_OFF_ENV] = "1";
     return false;
   }
   return "client";

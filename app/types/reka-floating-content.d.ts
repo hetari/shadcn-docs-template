@@ -17,7 +17,6 @@ declare module "reka-ui" {
 }
 
 declare module "@vue/runtime-core" {
-  // eslint-disable-next-line ts/consistent-type-definitions -- interface augmentation; `type` breaks Vue exports
   export interface GlobalComponents {
     TooltipContent: LooseShell;
     PopoverContent: LooseShell;
