@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes, Ref } from "vue";
-import { defaultDocument, useEventListener, useMediaQuery, useVModel } from "@vueuse/core";
+import { useEventListener, useMediaQuery, useVModel } from "@vueuse/core";
 import { cn } from "cn";
 import { TooltipProvider } from "reka-ui";
 import { computed, ref } from "vue";
@@ -11,7 +11,6 @@ const props = withDefaults(defineProps<{
   open?: boolean;
   class?: HTMLAttributes["class"];
 }>(), {
-  defaultOpen: !defaultDocument?.cookie.includes(`${SIDEBAR_COOKIE_NAME}=false`),
   open: undefined,
 });
 
@@ -19,19 +18,28 @@ const emits = defineEmits<{
   "update:open": [open: boolean];
 }>();
 
+const sidebarStateCookie = useCookie(SIDEBAR_COOKIE_NAME, {
+  default: () => "true",
+  path: "/",
+  maxAge: SIDEBAR_COOKIE_MAX_AGE,
+  sameSite: "lax",
+});
+
 const isMobile = useMediaQuery(`(max-width: ${SIDEBAR_MOBILE_BREAKPOINT - 1}px)`);
 const openMobile = ref(false);
 
+const resolvedDefaultOpen = computed(
+  () => props.defaultOpen ?? sidebarStateCookie.value !== "false",
+);
+
 const open = useVModel(props, "open", emits, {
-  defaultValue: props.defaultOpen ?? false,
+  defaultValue: resolvedDefaultOpen.value,
   passive: (props.open === undefined) as false,
 }) as Ref<boolean>;
 
 function setOpen(value: boolean) {
-  open.value = value; // emits('update:open', value)
-
-  // This sets the cookie to keep the sidebar state.
-  document.cookie = `${SIDEBAR_COOKIE_NAME}=${open.value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+  open.value = value;
+  sidebarStateCookie.value = String(value);
 }
 
 function setOpenMobile(value: boolean) {

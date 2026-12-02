@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { data } = await useNavigation();
-const docData = computed(() => data.value!.find(i => i.stem === "docs")!);
+const docData = computed(() => data.value?.find(i => i.stem === "docs"));
 </script>
 
 <template>
@@ -11,7 +11,7 @@ const docData = computed(() => data.value!.find(i => i.stem === "docs")!);
         lg:[--top-spacing:--spacing(4)] 3xl:fixed:container 3xl:fixed:px-3
       "
     >
-      <DocsSidebar :tree="docData" />
+      <DocsSidebar v-if="docData" :tree="docData" />
       <div class="size-full">
         <NuxtPage />
       </div>

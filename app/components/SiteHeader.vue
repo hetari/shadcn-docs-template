@@ -23,22 +23,21 @@ const docData = computed(() => {
         class="flex h-(--header-height) items-center 3xl:fixed:container"
       >
         <MobileNav :tree="data ?? []" :items="MAIN_NAVIGATION" class="flex lg:hidden" />
-        <Button as-child variant="ghost" size="icon" class="hidden size-8 lg:flex">
-          <NuxtLink to="/" prefetch-on="interaction">
+        <NuxtLink to="/" prefetch-on="interaction">
+          <Button variant="ghost" size="icon" class="hidden size-8 lg:flex">
             <div class="size-5 text-inherit">
               <img src="/logo.svg" alt="" class="size-5">
             </div>
             <span class="sr-only">{{ siteConfig.name }}</span>
-          </NuxtLink>
-        </Button>
+          </Button>
+        </NuxtLink>
 
         <MainNav :items="MAIN_NAVIGATION" class="hidden lg:flex" />
         <div class="ms-auto flex items-center gap-2 md:flex-1 md:justify-end">
           <div class="hidden w-full flex-1 md:flex md:w-auto md:flex-none">
-            <ClientOnly>
-              <CommandMenu :tree="docData" :nav-items="MAIN_NAVIGATION" />
-            </ClientOnly>
+            <CommandMenu :tree="docData" :nav-items="MAIN_NAVIGATION" />
           </div>
+
           <Separator orientation="vertical" class="ml-2 hidden h-4! lg:block" />
           <GitHubLink />
           <TwitterLink />

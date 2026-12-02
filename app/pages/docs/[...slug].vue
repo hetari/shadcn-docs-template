@@ -11,33 +11,48 @@ import { toDocNeighbour, toDocPageView } from "~/lib/docs";
 
 const route = useRoute();
 
-const { data: page } = await useAsyncData(route.path, async () => {
-  const item = await queryCollection("content").path(route.path).first();
-  return item ? toDocPageView(item) : null;
-});
+const { data: page, status: pageStatus } = await useAsyncData(
+  () => `doc:${route.path}`,
+  async () => {
+    const item = await queryCollection("content").path(route.path).first();
+    return item ? toDocPageView(item) : null;
+  },
+  { watch: [() => route.path] },
+);
 
-if (!page.value) {
+if (import.meta.server && !page.value) {
   throw createError({ status: 404, statusText: "Page not found" });
 }
 
+watch(
+  () => [pageStatus.value, page.value] as const,
+  ([st, doc]) => {
+    if (import.meta.server)
+      return;
+    if (st === "success" && doc === null)
+      showError({ status: 404, statusText: "Page not found" });
+  },
+);
+
 const { data: neighbours } = await useAsyncData(
-  `surround-${route.path}`,
+  () => `surround:${route.path}`,
   async () => {
     const items = await queryCollectionItemSurroundings("content", route.path);
     return items.map(item => (item ? toDocNeighbour(item) : null));
   },
+  { watch: [() => route.path] },
 );
 
 useSeoMeta({
-  title: page.value.title,
-  description: page.value.description,
-  ogTitle: page.value.title,
-  ogDescription: page.value.description,
+  title: () => page.value?.title,
+  description: () => page.value?.description,
+  ogTitle: () => page.value?.title,
+  ogDescription: () => page.value?.description,
 });
 
 defineOgImage("Custom", {
-  title: page.value.title,
-  description: page.value.description,
+  title: () => page.value?.title,
+  description: () => page.value?.description,
 });
 </script>
 

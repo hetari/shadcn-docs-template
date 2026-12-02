@@ -1,17 +1,24 @@
-import type { Ref } from "vue";
-import { onMounted, ref } from "vue";
+function detectMac(): boolean {
+  // for nuxt only
+  if (!import.meta.client)
+    return false;
+  // for nuxt only
+
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const platform = nav.userAgentData?.platform ?? nav.platform ?? nav.userAgent;
+  return String(platform).toUpperCase().includes("MAC");
+}
 
 /**
- * Composable to detect if the user is on a Mac.
- * Uses a robust platform check with fallbacks for modern and legacy browsers.
- * Initialized to false to avoid SSR hydration mismatches.
+ * Shared Mac detection for keyboard hints (⌘ vs Ctrl).
+ * SSR-safe: starts false until client mount updates the value.
  */
-export function useIsMac(): Ref<boolean> {
-  const isMac = ref(false);
+export const useIsMac = createSharedComposable(() => {
+  const isMac = useState("app:is-mac", () => false);
+
   onMounted(() => {
-    const nav = navigator as any;
-    const platform = nav.userAgentData?.platform ?? nav.platform ?? nav.userAgent;
-    isMac.value = String(platform).toUpperCase().includes("MAC");
+    isMac.value = detectMac();
   });
+
   return isMac;
-}
+});

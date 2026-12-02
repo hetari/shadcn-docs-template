@@ -26,19 +26,15 @@ const {
   hideCode?: boolean;
   chromeLessOnMobile?: boolean;
   align?: "center" | "start" | "end";
-  customize?: boolean | string;
-  replay?: boolean | string;
+  customize?: boolean;
+  replay?: boolean;
   customizeTarget?: string;
   values?: Record<string, ControlValue>;
   customizeSlot?: string;
 }>();
 
-function flagOn(value: boolean | string | undefined) {
-  return value === true || value === "true";
-}
-
-const customizeOn = computed(() => flagOn(customize));
-const replayOn = computed(() => flagOn(replay));
+const customizeOn = computed(() => customize);
+const replayOn = computed(() => replay);
 const rerunKey = shallowRef(0);
 const showPanelBody = shallowRef(false);
 const queuedRerun = shallowRef(0);
@@ -67,6 +63,8 @@ const previewCustomizeOptions = {
   customizeSlot: toRef(() => customizeSlot),
 };
 
+const { usePreviewCustomize } = await import("~/composables/usePreviewCustomize");
+
 const {
   activeComponent,
   boundProps,
@@ -79,9 +77,7 @@ const {
   showCustomizeSlot,
   slotText,
   toggleControlsPanel,
-} = import.meta.client
-  ? (await import("~/composables/usePreviewCustomize")).usePreviewCustomize(previewCustomizeOptions)
-  : (await import("~/composables/usePreviewCustomize.stub")).usePreviewCustomizeStub(previewCustomizeOptions);
+} = usePreviewCustomize(previewCustomizeOptions);
 
 const showControlsButton = computed(() => {
   if (!customizeOn.value)
@@ -108,7 +104,11 @@ const stageContentClass = computed(() => cn(
   stageAlignClass.value,
   chromeLessOnMobile && "max-sm:min-h-0 max-sm:py-8",
 ));
-const previewIs = computed(() => (customizeOn.value ? activeComponent.value : component));
+const previewIs = computed(() => {
+  if (!customizeOn.value)
+    return component;
+  return activeComponent.value ?? component;
+});
 const previewKey = computed(() => (replayOn.value ? `${componentName}:${rerunKey.value}` : componentName));
 const previewProps = computed(() => (customizeOn.value ? boundProps.value : {}));
 
@@ -270,7 +270,6 @@ watch(hasControls, async (visible) => {
       >
         <ScrollArea
           horizontal
-          type="auto"
           class="size-full min-h-0 min-w-0"
           :viewport-class="stageViewportClass"
         >
