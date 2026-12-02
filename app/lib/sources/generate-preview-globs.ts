@@ -10,7 +10,7 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
 
   config.demoRoots.forEach((root, index) => {
     const prefix = appPathToPreviewGlobKey(root);
-    const pattern = `'${prefix}/**/*.vue'`;
+    const pattern = JSON.stringify(`${prefix}/**/*.vue`);
     demoLines.push(
       `const rawVueDemo${index} = import.meta.glob(${pattern}, { query: "?raw", import: "default" });`,
       `const vueDemo${index} = import.meta.glob(${pattern});`,
@@ -22,12 +22,12 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
   config.uiRoots.forEach((root, index) => {
     const prefix = appPathToPreviewGlobKey(root);
     uiNestedLines.push(
-      `const rawVueUiNested${index} = import.meta.glob('${prefix}/*/*.vue', { query: "?raw", import: "default" });`,
-      `const vueUiNested${index} = import.meta.glob('${prefix}/*/*.vue');`,
+      `const rawVueUiNested${index} = import.meta.glob(${JSON.stringify(`${prefix}/*/*.vue`)}, { query: "?raw", import: "default" });`,
+      `const vueUiNested${index} = import.meta.glob(${JSON.stringify(`${prefix}/*/*.vue`)});`,
     );
     uiFlatLines.push(
-      `const rawVueUiFlat${index} = import.meta.glob('${prefix}/*.vue', { query: "?raw", import: "default" });`,
-      `const vueUiFlat${index} = import.meta.glob('${prefix}/*.vue');`,
+      `const rawVueUiFlat${index} = import.meta.glob(${JSON.stringify(`${prefix}/*.vue`)}, { query: "?raw", import: "default" });`,
+      `const vueUiFlat${index} = import.meta.glob(${JSON.stringify(`${prefix}/*.vue`)});`,
     );
     rawVueSpread.push(`...rawVueUiNested${index}`, `...rawVueUiFlat${index}`);
     vueSpread.push(`...vueUiNested${index}`, `...vueUiFlat${index}`);
@@ -36,7 +36,10 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
   const tsPatterns: string[] = [];
   for (const root of [...config.demoRoots, ...config.uiRoots]) {
     const prefix = appPathToPreviewGlobKey(root);
-    tsPatterns.push(`'${prefix}/**/index.ts'`, `'${prefix}/**/variants.ts'`);
+    tsPatterns.push(
+      JSON.stringify(`${prefix}/**/index.ts`),
+      JSON.stringify(`${prefix}/**/variants.ts`),
+    );
   }
   const tsPatternList = tsPatterns.map(p => p).join(", ");
 

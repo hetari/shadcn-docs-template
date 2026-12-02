@@ -1,3 +1,4 @@
+import { CONFIG_ROOT_BACKSLASH_RE } from "~/lib/regexp/path";
 import type { ResolvedSourcesConfig, SourcesConfig } from "./types";
 import {
   DEFAULT_DEMO_ROOTS,
@@ -11,6 +12,19 @@ import {
 
 function uniqueRoots(roots: string[]): string[] {
   return [...new Set(roots)];
+}
+
+export function normalizeConfigRoot(root: string): string {
+  let normalized = root.replace(CONFIG_ROOT_BACKSLASH_RE, "/");
+  if (normalized.startsWith("./"))
+    normalized = normalized.slice(2);
+  while (normalized.endsWith("/"))
+    normalized = normalized.slice(0, -1);
+  return normalized;
+}
+
+function normalizeRootList(roots: string[]): string[] {
+  return roots.map(normalizeConfigRoot);
 }
 
 function resolveDisplay(
@@ -34,15 +48,15 @@ function resolveDisplay(
 }
 
 export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConfig {
-  const demoRoots = input?.demoRoots === undefined
-    ? [...DEFAULT_DEMO_ROOTS]
-    : [...input.demoRoots];
-  const uiRoots = input?.uiRoots === undefined
-    ? [...DEFAULT_UI_ROOTS]
-    : [...input.uiRoots];
-  const installRoots = input?.installRoots === undefined
-    ? [...DEFAULT_INSTALL_ROOTS]
-    : [...input.installRoots];
+  const demoRoots = normalizeRootList(
+    input?.demoRoots === undefined ? [...DEFAULT_DEMO_ROOTS] : [...input.demoRoots],
+  );
+  const uiRoots = normalizeRootList(
+    input?.uiRoots === undefined ? [...DEFAULT_UI_ROOTS] : [...input.uiRoots],
+  );
+  const installRoots = normalizeRootList(
+    input?.installRoots === undefined ? [...DEFAULT_INSTALL_ROOTS] : [...input.installRoots],
+  );
 
   const display = resolveDisplay(input?.display);
 

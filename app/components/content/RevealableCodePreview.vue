@@ -41,6 +41,7 @@ const clipMaxHeightPx = computed(() => {
     >
       <div
         ref="content"
+        :inert="!expanded"
         :class="cn(
           'blur-none transition-[filter] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
           'group-data-[expanded=true]/reveal:delay-75',

@@ -119,7 +119,7 @@ export default withNuxt(
           "no-restricted-syntax": [
             "error",
             {
-              selector: "VariableDeclarator > RegExpLiteral",
+              selector: "VariableDeclarator > Literal[regex]",
               message:
                 "Use createRegExp from magic-regexp in app/lib/regexp/ instead of a regex literal.",
             },

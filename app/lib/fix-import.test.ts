@@ -42,4 +42,17 @@ describe("fixImport display rewrite", () => {
     const input = "import { Button } from \"@/components/ui/button\"";
     expect(fixImport(input, resolveSourcesConfig().display)).toBe(input);
   });
+
+  it("does not apply the components prefix inside ui imports", () => {
+    const display = resolveSourcesConfig({
+      display: {
+        ui: "@/components/ui/",
+        components: "@workspace/components/",
+      },
+    }).display;
+    const input = "import { Button } from \"@/components/ui/button\"";
+    expect(fixImport(input, display)).toBe(
+      "import { Button } from \"@/components/ui/button\"",
+    );
+  });
 });

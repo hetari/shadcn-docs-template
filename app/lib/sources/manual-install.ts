@@ -1,8 +1,9 @@
-import { readdir, stat } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
+import { INSTALL_TEST_FILE_RE } from "~/lib/regexp/path";
 import { FILE_EXT_RE } from "~/lib/regexp/ui";
 import type { ResolvedSourcesConfig } from "./types";
-import { SourcePathError } from "./path-guards";
+import { isPathContainedInRoot, SourcePathError } from "./path-guards";
 
 type ManualInstallStepDraft = {
   sourcePath: string;
@@ -17,8 +18,6 @@ export type ManualInstallStep = {
   ext: string;
   title: string;
 };
-
-const TEST_FILE_RE = /\.(?:spec|test)\.ts$/;
 
 async function walkInstallFiles(
   dir: string,
@@ -38,7 +37,7 @@ async function walkInstallFiles(
       continue;
     if (!entry.name.endsWith(".vue") && !entry.name.endsWith(".ts"))
       continue;
-    if (TEST_FILE_RE.test(entry.name))
+    if (INSTALL_TEST_FILE_RE.test(entry.name))
       continue;
 
     const appPath = relative(rootDir, full).split("\\").join("/");
@@ -111,15 +110,21 @@ export async function listManualInstallSteps(
   const steps: ManualInstallStepDraft[] = [];
   for (const installRoot of config.installRoots) {
     const targetDir = join(rootDir, installRoot, folder);
+    let canonicalInstallRoot: string;
+    let canonicalTarget: string;
     try {
+      canonicalInstallRoot = await realpath(join(rootDir, installRoot));
       const info = await stat(targetDir);
       if (!info.isDirectory())
         continue;
+      canonicalTarget = await realpath(targetDir);
     }
     catch {
       continue;
     }
-    await walkInstallFiles(targetDir, rootDir, installRoot, folder, steps);
+    if (!isPathContainedInRoot(canonicalTarget, canonicalInstallRoot))
+      continue;
+    await walkInstallFiles(canonicalTarget, rootDir, installRoot, folder, steps);
   }
 
   return withDuplicateTitles(sortInstallSteps(steps, folder));

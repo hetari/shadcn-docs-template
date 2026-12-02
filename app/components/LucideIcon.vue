@@ -18,9 +18,7 @@ async function resolveIcon(raw: string) {
   iconComponent.value = await loadLucideIcon(kebabIconName(raw));
 }
 
-await resolveIcon(props.name);
-
-watch(() => props.name, resolveIcon);
+watch(() => props.name, resolveIcon, { immediate: true });
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 import type { ResolvedSourcesConfig } from "~/lib/sources/types";
+import { COMPONENT_IMPORT_REWRITE_RE } from "~/lib/regexp/fix-import";
 import { DEFAULT_DISPLAY_COMPONENTS, DEFAULT_DISPLAY_UI } from "~/lib/sources/defaults";
 
 export type FixImportDisplay = ResolvedSourcesConfig["display"];
@@ -12,12 +13,18 @@ export function fixImport(
   content: string,
   display: FixImportDisplay = DEFAULT_DISPLAY,
 ): string {
-  let result = content;
-  if (display.ui) {
-    result = result.replaceAll("@/components/ui/", display.ui);
-  }
-  if (display.components) {
-    result = result.replaceAll("@/components/", display.components);
-  }
-  return result;
+  return content.replace(
+    COMPONENT_IMPORT_REWRITE_RE,
+    (match, uiSegment: string | undefined) => {
+      const isUiImport = uiSegment === "ui/" || match.endsWith("ui/");
+      if (isUiImport) {
+        if (!display.ui)
+          return match;
+        return display.ui;
+      }
+      if (!display.components)
+        return match;
+      return display.components;
+    },
+  );
 }

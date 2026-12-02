@@ -43,9 +43,9 @@ describe("sources defaults", () => {
 
   it("generated module text quotes default demo and ui roots with vue, index.ts, and variants.ts", () => {
     const source = generatePreviewGlobsModule(config);
-    expect(source).toContain("'../components/demo/**/*.vue'");
-    expect(source).toContain("'../components/ui/*/*.vue'");
-    expect(source).toContain("'../components/ui/*.vue'");
+    expect(source).toContain("\"../components/demo/**/*.vue\"");
+    expect(source).toContain("\"../components/ui/*/*.vue\"");
+    expect(source).toContain("\"../components/ui/*.vue\"");
     expect(source).toContain("index.ts");
     expect(source).toContain("variants.ts");
     expect(source).not.toMatch(/import\.meta\.glob\([^)]*install/);

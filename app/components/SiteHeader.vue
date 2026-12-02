@@ -23,14 +23,14 @@ const docData = computed(() => {
         class="flex h-(--header-height) items-center 3xl:fixed:container"
       >
         <MobileNav :tree="data ?? []" :items="MAIN_NAVIGATION" class="flex lg:hidden" />
-        <NuxtLink to="/" prefetch-on="interaction">
-          <Button variant="ghost" size="icon" class="hidden size-8 lg:flex">
+        <Button variant="ghost" size="icon" class="hidden size-8 lg:flex" as-child>
+          <NuxtLink to="/" prefetch-on="interaction">
             <div class="size-5 text-inherit">
               <img src="/logo.svg" alt="" class="size-5">
             </div>
             <span class="sr-only">{{ siteConfig.name }}</span>
-          </Button>
-        </NuxtLink>
+          </NuxtLink>
+        </Button>
 
         <MainNav :items="MAIN_NAVIGATION" class="hidden lg:flex" />
         <div class="ms-auto flex items-center gap-2 md:flex-1 md:justify-end">

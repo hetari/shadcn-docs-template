@@ -11,7 +11,7 @@ import { toDocNeighbour, toDocPageView } from "~/lib/docs";
 
 const route = useRoute();
 
-const { data: page, status: pageStatus } = await useAsyncData(
+const { data: page, status: pageStatus, error: pageError } = await useAsyncData(
   () => `doc:${route.path}`,
   async () => {
     const item = await queryCollection("content").path(route.path).first();
@@ -25,13 +25,20 @@ if (import.meta.server && !page.value) {
 }
 
 watch(
-  () => [pageStatus.value, page.value] as const,
-  ([st, doc]) => {
+  () => [pageStatus.value, page.value, pageError.value] as const,
+  ([st, doc, err]) => {
     if (import.meta.server)
       return;
+    if (st === "error") {
+      showError(
+        err ?? createError({ status: 500, statusText: "Failed to load document" }),
+      );
+      return;
+    }
     if (st === "success" && doc === null)
       showError({ status: 404, statusText: "Page not found" });
   },
+  { immediate: true },
 );
 
 const { data: neighbours } = await useAsyncData(
@@ -233,6 +240,17 @@ defineOgImage("Custom", {
         </div>
       </div>
     </div>
+  </div>
+  <div
+    v-else-if="pageStatus === 'error'"
+    class="flex h-screen flex-col items-center justify-center gap-2 px-4 text-center"
+  >
+    <p class="font-medium text-destructive">
+      Failed to load document
+    </p>
+    <p v-if="pageError?.message" class="text-sm text-muted-foreground">
+      {{ pageError.message }}
+    </p>
   </div>
   <div v-else class="flex h-screen items-center justify-center">
     <p class="text-muted-foreground">

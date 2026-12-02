@@ -2,7 +2,7 @@ import { constants } from "node:fs";
 import { access, readFile, realpath } from "node:fs/promises";
 import { normalize, resolve } from "node:path";
 import type { ResolvedSourcesConfig } from "./types";
-import { hasParentSegment, resolveInsideRoots, SourcePathError } from "./path-guards";
+import { hasParentSegment, isPathContainedInRoot, resolveInsideRoots, SourcePathError } from "./path-guards";
 
 async function assertRealPathStillInsideRoots(
   confinedPath: string,
@@ -12,8 +12,14 @@ async function assertRealPathStillInsideRoots(
   const real = await realpath(confinedPath);
   for (const root of roots) {
     const absoluteRoot = normalize(resolve(rootDir, root));
-    const rootReal = await realpath(absoluteRoot);
-    if (real === rootReal || real.startsWith(`${rootReal}/`))
+    let rootReal: string;
+    try {
+      rootReal = await realpath(absoluteRoot);
+    }
+    catch {
+      continue;
+    }
+    if (isPathContainedInRoot(real, rootReal))
       return;
   }
   throw new SourcePathError(400, "Source path outside readable roots");

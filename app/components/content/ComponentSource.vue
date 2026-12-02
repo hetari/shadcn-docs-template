@@ -19,16 +19,21 @@ const props = withDefaults(
 );
 
 const code = ref("");
+let loadGeneration = 0;
 
 async function loadSource() {
+  const generation = ++loadGeneration;
   if (!props.name) {
-    code.value = "";
+    if (generation === loadGeneration)
+      code.value = "";
     return;
   }
-  code.value = await resolveComponentSourceCode(props.name, props.language);
+  const result = await resolveComponentSourceCode(props.name, props.language);
+  if (generation === loadGeneration)
+    code.value = result;
 }
 
-void loadSource();
+await loadSource();
 
 watch(
   () => [props.name, props.language] as const,

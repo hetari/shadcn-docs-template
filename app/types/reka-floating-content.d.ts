@@ -1,6 +1,7 @@
 import type { DefineComponent } from "vue";
 
 type RekaContentShell = DefineComponent<Record<string, unknown>>;
+type LooseShell = DefineComponent<Record<string, unknown>>;
 
 /** Loosen Reka floating primitives so shadcn-vue wrappers typecheck without editing `app/components/ui`. */
 declare module "reka-ui" {
@@ -14,8 +15,6 @@ declare module "reka-ui" {
   export const DropdownMenuContent: RekaContentShell;
   export const DropdownMenuSubContent: RekaContentShell;
 }
-
-type LooseShell = DefineComponent<Record<string, unknown>>;
 
 declare module "@vue/runtime-core" {
   // eslint-disable-next-line ts/consistent-type-definitions -- interface augmentation; `type` breaks Vue exports

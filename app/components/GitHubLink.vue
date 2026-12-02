@@ -76,13 +76,13 @@ const stars = computed<string | null>(() => {
 </script>
 
 <template>
-  <NuxtLink
-    :to="siteConfig.links.github"
-    rel="noreferrer"
-    target="_blank"
-    external
-  >
-    <Button class="h-8 shadow-none" size="sm" variant="ghost">
+  <Button class="h-8 shadow-none" size="sm" variant="ghost" as-child>
+    <NuxtLink
+      :to="siteConfig.links.github"
+      rel="noreferrer"
+      target="_blank"
+      external
+    >
       <span class="sr-only">GitHub</span>
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -114,6 +114,6 @@ const stars = computed<string | null>(() => {
         —
       </span>
       <Skeleton v-else class="h-4 w-8" />
-    </Button>
-  </NuxtLink>
+    </NuxtLink>
+  </Button>
 </template>

@@ -121,9 +121,9 @@ describe("adopter demo and ui roots", () => {
 
   it("quotes external demo and UI directories as literals in generated globs", () => {
     const source = generatePreviewGlobsModule(adopterConfig);
-    expect(source).toContain("'../../packages/registry/demos/**/*.vue'");
-    expect(source).toContain("'../../packages/ui/*/*.vue'");
-    expect(source).toContain("'../../packages/ui/*.vue'");
+    expect(source).toContain("\"../../packages/registry/demos/**/*.vue\"");
+    expect(source).toContain("\"../../packages/ui/*/*.vue\"");
+    expect(source).toContain("\"../../packages/ui/*.vue\"");
     expect(source).not.toMatch(/import\.meta\.glob\([^)]*install/);
     expect(source).toContain("index.ts");
     expect(source).toContain("variants.ts");
