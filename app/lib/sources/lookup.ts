@@ -1,5 +1,7 @@
 import type { ResolvedSourcesConfig } from "./types";
 
+export { appPathToPreviewGlobKey } from "./glob-keys";
+
 export function previewCandidatePaths(name: string, config: ResolvedSourcesConfig): string[] {
   const candidates: string[] = [];
   for (const root of config.demoRoots) {
@@ -20,14 +22,6 @@ export function codeTabCandidatePaths(name: string, config: ResolvedSourcesConfi
     candidates.push(`${root}/${name}Demo.vue`);
   }
   return candidates;
-}
-
-export function appPathToPreviewGlobKey(appPath: string): string {
-  if (appPath.startsWith("../"))
-    return appPath;
-  if (!appPath.startsWith("app/"))
-    return appPath;
-  return `../${appPath.slice("app/".length)}`;
 }
 
 export function resolveFirstExistingPath(

@@ -1,10 +1,5 @@
 import type { ResolvedSourcesConfig } from "./types";
-
-function globRootPrefix(appRootPath: string): string {
-  if (!appRootPath.startsWith("app/"))
-    return appRootPath;
-  return `../${appRootPath.slice("app/".length)}`;
-}
+import { appPathToPreviewGlobKey } from "./glob-keys";
 
 export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): string {
   const demoLines: string[] = [];
@@ -14,7 +9,7 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
   const vueSpread: string[] = [];
 
   config.demoRoots.forEach((root, index) => {
-    const prefix = globRootPrefix(root);
+    const prefix = appPathToPreviewGlobKey(root);
     const pattern = `'${prefix}/**/*.vue'`;
     demoLines.push(
       `const rawVueDemo${index} = import.meta.glob(${pattern}, { query: "?raw", import: "default" });`,
@@ -25,7 +20,7 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
   });
 
   config.uiRoots.forEach((root, index) => {
-    const prefix = globRootPrefix(root);
+    const prefix = appPathToPreviewGlobKey(root);
     uiNestedLines.push(
       `const rawVueUiNested${index} = import.meta.glob('${prefix}/*/*.vue', { query: "?raw", import: "default" });`,
       `const vueUiNested${index} = import.meta.glob('${prefix}/*/*.vue');`,
@@ -40,7 +35,7 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
 
   const tsPatterns: string[] = [];
   for (const root of [...config.demoRoots, ...config.uiRoots]) {
-    const prefix = globRootPrefix(root);
+    const prefix = appPathToPreviewGlobKey(root);
     tsPatterns.push(`'${prefix}/**/index.ts'`, `'${prefix}/**/variants.ts'`);
   }
   const tsPatternList = tsPatterns.map(p => p).join(", ");

@@ -1330,7 +1330,3 @@ export function inferControlsFromSource(
 export function demoNameToComponentName(name: string): string {
   return name.replace(DEMO_SUFFIX_RE, "");
 }
-
-export function isDemoPath(path: string): boolean {
-  return path.includes("/demo/");
-}
