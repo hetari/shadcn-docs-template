@@ -3,6 +3,7 @@ import { parse as parseSfc } from "@vue/compiler-sfc";
 import { useToggle } from "@vueuse/core";
 import type { ControlValue, FlatControls, GroupedControls, PreviewControls } from "~/lib/preview-controls";
 import type { LiveNode } from "~/lib/preview-template";
+import { previewRawTs, previewRawVue, previewVueLoaders } from "~/generated/preview-globs";
 import {
   controlsToProps,
   demoNameToComponentName,
@@ -34,20 +35,11 @@ import { LUCIDE_ICON_SUFFIX_RE, LUCIDE_PASCAL_SEGMENT_RE } from "~/lib/regexp/ui
 
 type VueModule = { default: Component };
 
-const rawComponents = import.meta.glob<string>("../components/**/*.vue", {
-  query: "?raw",
-  import: "default",
-});
+const rawComponents = previewRawVue;
 
-const vueComponents = import.meta.glob<VueModule>("../components/**/*.vue");
+const vueComponents = previewVueLoaders as Record<string, () => Promise<VueModule>>;
 
-const rawIndexes = import.meta.glob<string>([
-  "../components/**/index.ts",
-  "../components/**/variants.ts",
-], {
-  query: "?raw",
-  import: "default",
-});
+const rawIndexes = previewRawTs;
 
 const PREVIEW_DATA_KEY_SEP = "::";
 const UNRESOLVED_COMPONENT_IMPORT = "\0preview-import-unresolved";

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes, Component as VueComponent } from "vue";
 import type { ControlValue } from "~/lib/preview-controls";
+import { previewVueLoaders, resolvedSourcesConfig } from "~/generated/preview-globs";
+import { appPathToPreviewGlobKey, previewCandidatePaths } from "~/lib/sources/lookup";
 
 const props = withDefaults(
   defineProps<{
@@ -30,20 +32,14 @@ const props = withDefaults(
   },
 );
 
-const demos = import.meta.glob("../demo/**/*.vue");
-const ui = import.meta.glob(["../ui/*/*.vue", "../ui/*.vue"]);
-
 function resolveComponentEntry(): { loader: (() => Promise<unknown>) | undefined; path: string | null } {
-  const nameL = props.name.toLowerCase();
-  const candidates: Array<{ path: string; loader: (() => Promise<unknown>) | undefined }> = [
-    { path: `../demo/${props.name}.vue`, loader: demos[`../demo/${props.name}.vue`] },
-    { path: `../demo/${props.name}/index.vue`, loader: demos[`../demo/${props.name}/index.vue`] },
-    { path: `../ui/${nameL}/${props.name}.vue`, loader: ui[`../ui/${nameL}/${props.name}.vue`] },
-    { path: `../ui/${props.name}.vue`, loader: ui[`../ui/${props.name}.vue`] },
-  ];
-
-  const match = candidates.find(entry => entry.loader);
-  return { loader: match?.loader, path: match?.path ?? null };
+  for (const appPath of previewCandidatePaths(props.name, resolvedSourcesConfig)) {
+    const key = appPathToPreviewGlobKey(appPath);
+    const loader = previewVueLoaders[key];
+    if (loader)
+      return { loader, path: key };
+  }
+  return { loader: undefined, path: null };
 }
 
 const { loader, path: resolvedPath } = resolveComponentEntry();

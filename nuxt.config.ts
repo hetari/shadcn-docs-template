@@ -70,6 +70,7 @@ export default defineNuxtConfig({
     "@vue/compiler-sfc": compilerSfcEsmBrowser,
   },
   modules: [
+    "./modules/sources",
     "magic-regexp/nuxt",
     "shadcn-nuxt",
     "@vueuse/nuxt",

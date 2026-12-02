@@ -18,16 +18,6 @@ const props = withDefaults(
   },
 );
 
-const rawDemos = import.meta.glob("../demo/**/*.vue", {
-  query: "?raw",
-  import: "default",
-});
-
-const rawUi = import.meta.glob("../ui/**/*.vue", {
-  query: "?raw",
-  import: "default",
-});
-
 const code = ref("");
 
 async function loadSource() {
@@ -35,12 +25,7 @@ async function loadSource() {
     code.value = "";
     return;
   }
-  code.value = await resolveComponentSourceCode(
-    props.name,
-    props.language,
-    rawUi,
-    rawDemos,
-  );
+  code.value = await resolveComponentSourceCode(props.name, props.language);
 }
 
 void loadSource();
