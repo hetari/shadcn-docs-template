@@ -13,6 +13,26 @@ function uniqueRoots(roots: string[]): string[] {
   return [...new Set(roots)];
 }
 
+function resolveDisplay(
+  input?: SourcesConfig["display"],
+): ResolvedSourcesConfig["display"] {
+  if (input === undefined) {
+    return {
+      ui: DEFAULT_DISPLAY_UI,
+      components: DEFAULT_DISPLAY_COMPONENTS,
+    };
+  }
+  if (Object.keys(input).length === 0) {
+    return { ui: "", components: "" };
+  }
+  return {
+    ui: "ui" in input ? (input.ui ?? "") : DEFAULT_DISPLAY_UI,
+    components: "components" in input
+      ? (input.components ?? "")
+      : DEFAULT_DISPLAY_COMPONENTS,
+  };
+}
+
 export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConfig {
   const demoRoots = input?.demoRoots === undefined
     ? [...DEFAULT_DEMO_ROOTS]
@@ -24,10 +44,7 @@ export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConf
     ? [...DEFAULT_INSTALL_ROOTS]
     : [...input.installRoots];
 
-  const display = {
-    ui: input?.display?.ui ?? DEFAULT_DISPLAY_UI,
-    components: input?.display?.components ?? DEFAULT_DISPLAY_COMPONENTS,
-  };
+  const display = resolveDisplay(input?.display);
 
   const specifiers = input?.specifiers === undefined
     ? { ...DEFAULT_SPECIFIERS }

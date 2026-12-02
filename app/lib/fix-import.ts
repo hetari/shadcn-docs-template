@@ -1,24 +1,23 @@
-import { FIX_IMPORT_RE } from "~/lib/regexp/fix-import";
+import type { ResolvedSourcesConfig } from "~/lib/sources/types";
+import { DEFAULT_DISPLAY_COMPONENTS, DEFAULT_DISPLAY_UI } from "~/lib/sources/defaults";
 
-function replacement(...args: any[]) {
-  const [match, type, component] = args;
+export type FixImportDisplay = ResolvedSourcesConfig["display"];
 
-  if (type.endsWith("components")) {
-    return `@/components/${component}`;
-  }
-  else if (type.endsWith("ui")) {
-    return `@/components/ui/${component}`;
-  }
-  else if (type.endsWith("composables")) {
-    return `@/composables/${component}`;
-  }
-  else if (type.endsWith("lib")) {
-    return `@/lib/${component}`;
-  }
+const DEFAULT_DISPLAY: FixImportDisplay = {
+  ui: DEFAULT_DISPLAY_UI,
+  components: DEFAULT_DISPLAY_COMPONENTS,
+};
 
-  return match;
-}
-
-export function fixImport(content: string): string {
-  return content.replace(FIX_IMPORT_RE, replacement);
+export function fixImport(
+  content: string,
+  display: FixImportDisplay = DEFAULT_DISPLAY,
+): string {
+  let result = content;
+  if (display.ui) {
+    result = result.replaceAll("@/components/ui/", display.ui);
+  }
+  if (display.components) {
+    result = result.replaceAll("@/components/", display.components);
+  }
+  return result;
 }

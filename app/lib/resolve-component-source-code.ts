@@ -10,7 +10,7 @@ export async function resolveComponentSourceCode(
   language: string,
 ): Promise<string> {
   let candidates: string[];
-  if (looksLikeSourcePath(name)) {
+  if (looksLikeSourcePath(name, resolvedSourcesConfig)) {
     candidates = name.includes(".") ? [name] : [`${name}.${language}`];
   }
   else {
@@ -23,7 +23,7 @@ export async function resolveComponentSourceCode(
   for (const path of candidates) {
     try {
       const rawCode = await $fetch<string>("/api/source", { query: { path } });
-      return fixImport(rawCode);
+      return fixImport(rawCode, resolvedSourcesConfig.display);
     }
     catch {
       // try next candidate

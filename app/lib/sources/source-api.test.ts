@@ -1,5 +1,8 @@
-import { resolve } from "node:path";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { looksLikeSourcePath } from "./classify";
 import { listManualInstallSteps } from "./manual-install";
 import { hasParentSegment, SourcePathError } from "./path-guards";
 import { readSourceAtPath } from "./read-source";
@@ -27,11 +30,52 @@ describe("source API confinement", () => {
     expect(hasParentSegment("app/../package.json")).toBe(true);
   });
 
+  it("returns 400 for absolute paths", async () => {
+    await expect(
+      readSourceAtPath("/etc/passwd", config, rootDir),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("rejects a symlink that resolves outside readable roots", async () => {
+    const temp = await mkdtemp(join(tmpdir(), "source-api-"));
+    try {
+      const readableDir = join(temp, "packages", "registry", "demos");
+      const outsideDir = join(temp, "outside");
+      await mkdir(readableDir, { recursive: true });
+      await mkdir(join(temp, "app/components"), { recursive: true });
+      await mkdir(outsideDir, { recursive: true });
+      await writeFile(join(outsideDir, "secret.txt"), "outside", "utf8");
+      await symlink(join(outsideDir, "secret.txt"), join(readableDir, "link.txt"));
+
+      const isolated = resolveSourcesConfig({
+        demoRoots: ["packages/registry/demos"],
+        uiRoots: [],
+        installRoots: [],
+      });
+      await expect(
+        readSourceAtPath("packages/registry/demos/link.txt", isolated, temp),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+  });
+
   it("lists manual install files for a ui folder", async () => {
     const steps = await listManualInstallSteps("button", config, rootDir);
     expect(steps.length).toBeGreaterThan(0);
     expect(steps.every(step => step.sourcePath.startsWith("app/components/ui/"))).toBe(true);
     expect(steps.every(step => !step.filename.endsWith(".test.ts"))).toBe(true);
     expect(steps[0]?.filename).toBe("Button.vue");
+  });
+
+  it("treats paths under readable roots as source paths", () => {
+    const adopter = resolveSourcesConfig({
+      demoRoots: ["packages/registry/demos"],
+      uiRoots: ["packages/ui"],
+    });
+    expect(looksLikeSourcePath("packages/ui/button/Button.vue", adopter)).toBe(true);
+    expect(looksLikeSourcePath("border-beam/basic", adopter)).toBe(false);
+    expect(looksLikeSourcePath("ButtonDemo", adopter)).toBe(false);
   });
 });

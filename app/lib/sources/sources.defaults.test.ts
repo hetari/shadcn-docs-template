@@ -29,8 +29,8 @@ describe("sources defaults", () => {
   });
 
   it("treats ButtonDemo as a content name and the demo file as a source path", () => {
-    expect(looksLikeSourcePath("ButtonDemo")).toBe(false);
-    expect(looksLikeSourcePath("app/components/demo/ButtonDemo.vue")).toBe(true);
+    expect(looksLikeSourcePath("ButtonDemo", config)).toBe(false);
+    expect(looksLikeSourcePath("app/components/demo/ButtonDemo.vue", config)).toBe(true);
   });
 
   it("uses name.vue for preview but adds Demo.vue only for the code tab", () => {

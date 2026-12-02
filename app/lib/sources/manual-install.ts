@@ -1,8 +1,15 @@
 import { readdir, stat } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { FILE_EXT_RE } from "~/lib/regexp/ui";
 import type { ResolvedSourcesConfig } from "./types";
 import { SourcePathError } from "./path-guards";
+
+type ManualInstallStepDraft = {
+  sourcePath: string;
+  filename: string;
+  ext: string;
+  titleDir: string;
+};
 
 export type ManualInstallStep = {
   sourcePath: string;
@@ -18,7 +25,7 @@ async function walkInstallFiles(
   rootDir: string,
   installRoot: string,
   folder: string,
-  steps: ManualInstallStep[],
+  steps: ManualInstallStepDraft[],
 ): Promise<void> {
   const entries = await readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
@@ -36,17 +43,36 @@ async function walkInstallFiles(
 
     const appPath = relative(rootDir, full).split("\\").join("/");
     const ext = entry.name.split(".").pop() ?? "vue";
+    const folderRoot = join(rootDir, installRoot, folder);
+    const relDir = relative(folderRoot, dirname(full)).split("\\").join("/");
+    const titleDir = relDir && relDir !== "." ? `${relDir}/` : "";
 
     steps.push({
       sourcePath: appPath,
       filename: entry.name,
       ext,
-      title: entry.name,
+      titleDir,
     });
   }
 }
 
-function sortInstallSteps(steps: ManualInstallStep[], folder: string): ManualInstallStep[] {
+function withDuplicateTitles(steps: ManualInstallStepDraft[]): ManualInstallStep[] {
+  const filenameCounts = new Map<string, number>();
+  for (const step of steps) {
+    filenameCounts.set(step.filename, (filenameCounts.get(step.filename) ?? 0) + 1);
+  }
+  return steps.map((step) => {
+    const duplicate = (filenameCounts.get(step.filename) ?? 0) > 1;
+    return {
+      sourcePath: step.sourcePath,
+      filename: step.filename,
+      ext: step.ext,
+      title: duplicate ? `${step.titleDir}${step.filename}` : step.filename,
+    };
+  });
+}
+
+function sortInstallSteps(steps: ManualInstallStepDraft[], folder: string): ManualInstallStepDraft[] {
   return steps.toSorted((a, b) => {
     const mainA = a.filename.replace(FILE_EXT_RE, "").toLowerCase() === folder.toLowerCase();
     const mainB = b.filename.replace(FILE_EXT_RE, "").toLowerCase() === folder.toLowerCase();
@@ -82,7 +108,7 @@ export async function listManualInstallSteps(
     throw new SourcePathError(400, "Folder outside install roots");
   }
 
-  const steps: ManualInstallStep[] = [];
+  const steps: ManualInstallStepDraft[] = [];
   for (const installRoot of config.installRoots) {
     const targetDir = join(rootDir, installRoot, folder);
     try {
@@ -96,5 +122,5 @@ export async function listManualInstallSteps(
     await walkInstallFiles(targetDir, rootDir, installRoot, folder, steps);
   }
 
-  return sortInstallSteps(steps, folder);
+  return withDuplicateTitles(sortInstallSteps(steps, folder));
 }
