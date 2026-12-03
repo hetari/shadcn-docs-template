@@ -3,11 +3,11 @@ import { parse as parseSfc } from "@vue/compiler-sfc";
 import { useToggle } from "@vueuse/core";
 import type { ControlValue, FlatControls, GroupedControls, PreviewControls } from "~/lib/preview-controls";
 import type { LiveNode } from "~/lib/preview-template";
+import { previewRawTs, previewRawVue, previewVueLoaders, resolvedSourcesConfig } from "~/generated/preview-globs";
 import {
   controlsToProps,
   demoNameToComponentName,
   inferControlsFromSource,
-  isDemoPath,
   isGroupedControls,
   isPreviewControl,
   PREVIEW_SLOT_TEXT_KEY,
@@ -31,44 +31,33 @@ import {
   VUE_FILE_TO_INDEX_RE,
 } from "~/lib/regexp/preview-customize";
 import { LUCIDE_ICON_SUFFIX_RE, LUCIDE_PASCAL_SEGMENT_RE } from "~/lib/regexp/ui";
+import { appPathToPreviewGlobKey } from "~/lib/sources/lookup";
+import { isDemoGlobKey, isUiGlobKey } from "~/lib/sources/path-kind";
+import { resolveSpecifierModulePath } from "~/lib/sources/resolve-specifier";
 
 type VueModule = { default: Component };
 
-const rawComponents = import.meta.glob<string>("../components/**/*.vue", {
-  query: "?raw",
-  import: "default",
-});
+const rawComponents = previewRawVue;
 
-const vueComponents = import.meta.glob<VueModule>("../components/**/*.vue");
+const vueComponents = previewVueLoaders as Record<string, () => Promise<VueModule>>;
 
-const rawIndexes = import.meta.glob<string>([
-  "../components/**/index.ts",
-  "../components/**/variants.ts",
-], {
-  query: "?raw",
-  import: "default",
-});
+const rawIndexes = previewRawTs;
 
 const PREVIEW_DATA_KEY_SEP = "::";
 const UNRESOLVED_COMPONENT_IMPORT = "\0preview-import-unresolved";
 
-function contentPathToRaw(path: string): string {
-  if (path.startsWith("../demo/"))
-    return path.replace("../demo/", "../components/demo/");
-  if (path.startsWith("../ui/"))
-    return path.replace("../ui/", "../components/ui/");
-  return path;
-}
-
 function findComponentPath(name: string): string | null {
-  const keys = Object.keys(rawComponents);
-  const nested = `/${name.toLowerCase()}/${name}.vue`;
-  const folderMatch = keys.find(key => key.endsWith(nested) && !key.includes("/demo/"));
-  if (folderMatch)
-    return folderMatch;
-
-  const file = `/${name}.vue`;
-  return keys.find(key => key.endsWith(file) && !key.includes("/demo/")) ?? null;
+  const keys = new Set(Object.keys(rawComponents));
+  const nameL = name.toLowerCase();
+  for (const root of resolvedSourcesConfig.uiRoots) {
+    const nested = appPathToPreviewGlobKey(`${root}/${nameL}/${name}.vue`);
+    if (keys.has(nested))
+      return nested;
+    const flat = appPathToPreviewGlobKey(`${root}/${name}.vue`);
+    if (keys.has(flat))
+      return flat;
+  }
+  return null;
 }
 
 function resolveRelative(fromFile: string, specifier: string): string {
@@ -94,10 +83,7 @@ function modulePathFromSpecifier(fromFile: string, specifier: string): string | 
   if (specifier.startsWith("."))
     return resolveRelative(fromFile, specifier);
 
-  if (specifier.startsWith("@/") || specifier.startsWith("~/"))
-    return `../${specifier.slice(2)}`;
-
-  return null;
+  return resolveSpecifierModulePath(specifier, resolvedSourcesConfig.specifiers);
 }
 
 function rawVueFile(modulePath: string): string | null {
@@ -642,7 +628,12 @@ export function usePreviewCustomize(options: {
   const showCustomizeSlot = computed(() => {
     if (propsOwnerKey.value !== previewDataKey())
       return false;
-    return Boolean(options.customize.value && !liveComponent.value && (leafComponent.value || options.resolvedPath.value?.includes("/ui/")));
+    return Boolean(
+      options.customize.value
+      && !liveComponent.value
+      && (leafComponent.value || (options.resolvedPath.value
+        && isUiGlobKey(options.resolvedPath.value, resolvedSourcesConfig))),
+    );
   });
 
   const flatSlotText = computed(() => {
@@ -776,9 +767,7 @@ export function usePreviewCustomize(options: {
       return previewDataKey() !== requestKey;
     }
 
-    const sourcePath = resolvedPath
-      ? contentPathToRaw(resolvedPath)
-      : null;
+    const sourcePath = resolvedPath ?? null;
     const ownSource = await loadRaw(sourcePath);
     if (stale())
       return { controls: null, leafPath: null };
@@ -814,12 +803,12 @@ export function usePreviewCustomize(options: {
 
       const shouldResolveLeaf = Object.keys(flat).length === 0
         && resolvedPath
-        && isDemoPath(resolvedPath);
+        && isDemoGlobKey(resolvedPath, resolvedSourcesConfig);
 
       if (shouldResolveLeaf) {
         await takeLeaf(await controlsForComponent(demoNameToComponentName(componentName)));
       }
-      else if (slotConfigured && resolvedPath?.includes("/ui/")) {
+      else if (slotConfigured && resolvedPath && isUiGlobKey(resolvedPath, resolvedSourcesConfig)) {
         flat = withSlot(flat);
       }
     }
@@ -868,9 +857,7 @@ export function usePreviewCustomize(options: {
       };
     }
 
-    const sourcePath = options.resolvedPath.value
-      ? contentPathToRaw(options.resolvedPath.value)
-      : null;
+    const sourcePath = options.resolvedPath.value ?? null;
     const source = await loadRaw(sourcePath);
     if (!fresh())
       return empty;
@@ -885,8 +872,8 @@ export function usePreviewCustomize(options: {
     };
 
     const resolved = options.resolvedPath.value;
-    const isDemo = resolved ? isDemoPath(resolved) : false;
-    if (!isDemo && resolved?.includes("/ui/")) {
+    const isDemo = resolved ? isDemoGlobKey(resolved, resolvedSourcesConfig) : false;
+    if (!isDemo && resolved && isUiGlobKey(resolved, resolvedSourcesConfig)) {
       const flat = await loadFlatTarget(requestKey);
       if (!fresh())
         return empty;
@@ -1089,7 +1076,7 @@ export function usePreviewCustomize(options: {
     }
     else {
       copyTag.value = options.componentName.value || componentFileName(
-        options.resolvedPath.value ? contentPathToRaw(options.resolvedPath.value) : null,
+        options.resolvedPath.value ?? null,
       );
     }
 

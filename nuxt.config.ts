@@ -4,6 +4,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { payloadExtractionForNuxtCommand } from "./app/lib/nuxt-payload-extraction";
 
 const compilerSfcEsmBrowser = fileURLToPath(
   new URL("./node_modules/@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js", import.meta.url),
@@ -42,14 +43,35 @@ function getAllMdFiles(dirPath: string, files: string[] = []): string[] {
 
 const DOCS_VERSION = computeDocsVersion();
 
+const tooltipBarrelTypeShim = fileURLToPath(
+  new URL("./app/types/tooltip-barrel-shim.ts", import.meta.url),
+);
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: import.meta.env.DEV },
+  typescript: {
+    tsConfig: {
+      exclude: ["**/*.test.ts", "**/*.spec.ts"],
+      include: ["../app/types/reka-floating-content.d.ts"],
+      compilerOptions: {
+        paths: {
+          "../app/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+          "../app/components/ui/tooltip/index.ts": [tooltipBarrelTypeShim],
+          "../../app/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+          "../../app/components/ui/tooltip/index.ts": [tooltipBarrelTypeShim],
+          "@/components/ui/tooltip": [tooltipBarrelTypeShim],
+          "@/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+        },
+      },
+    },
+  },
   alias: {
     "@vue/compiler-sfc": compilerSfcEsmBrowser,
   },
   modules: [
+    "./modules/sources",
     "magic-regexp/nuxt",
     "shadcn-nuxt",
     "@vueuse/nuxt",
@@ -282,7 +304,7 @@ export default defineNuxtConfig({
     navigateToEarlyReturn: true,
     extractSerializablePageMeta: true,
     inlineErrorRendering: true,
-    payloadExtraction: "client",
+    payloadExtraction: payloadExtractionForNuxtCommand(process.argv),
     ssrStreaming: false,
     prefetchPreloadTags: true,
     defaults: {

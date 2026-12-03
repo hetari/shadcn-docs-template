@@ -6,11 +6,11 @@ export type Links = {
 
 export type SiteConfig = {
   name: string;
-  url: string;
+  url: `https://github.com/${string}`;
   links: Links;
 };
 
-const repoUrl = "https://github.com/hetari/shadcn-docs-template";
+const repoUrl = "https://github.com/hetari/shadcn-docs-template" satisfies SiteConfig["url"];
 
 export const siteConfig: SiteConfig = {
   name: "shadcn-docs-template",

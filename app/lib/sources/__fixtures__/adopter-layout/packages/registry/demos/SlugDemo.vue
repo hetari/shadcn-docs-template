@@ -1,0 +1,3 @@
+<template>
+  <motion-demo />
+</template>

@@ -49,36 +49,44 @@ function getLines() {
 </script>
 
 <template>
-  <Primitive
-    as="pre"
-    data-slot="code-block-content"
-    :data-wrap="wrap || undefined"
-    :data-numbered="lineNumbers || undefined"
-    dir="ltr"
-    tabindex="0"
-    :style="{ counterReset: `line ${startLine - 1}` }"
-    :class="cn(
-      `
-        min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
-        group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
-        group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
-      `,
-      props.class,
+  <ScrollArea
+    horizontal
+    :class="cn('min-h-0 w-full min-w-0', props.class)"
+    :viewport-class="cn(
+      'scroll-fade-x',
+      wrap && 'scroll-fade-y',
     )"
   >
     <Primitive
-      as="code"
-      data-slot="code-block-code"
-      class="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
+      as="pre"
+      data-slot="code-block-content"
+      :data-wrap="wrap || undefined"
+      :data-numbered="lineNumbers || undefined"
+      dir="ltr"
+      tabindex="0"
+      :style="{ counterReset: `line ${startLine - 1}` }"
+      :class="cn(
+        `
+          m-0 min-h-0 min-w-0 p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
+          group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
+          group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
+        `,
+      )"
     >
-      <template v-for="(lines, i) in [getLines()]" :key="i">
-        <template v-if="lines">
-          <CodeBlockLine v-for="(line, index) in lines" :key="index">
-            {{ line }}
-          </CodeBlockLine>
+      <Primitive
+        as="code"
+        data-slot="code-block-code"
+        class="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
+      >
+        <template v-for="(lines, i) in [getLines()]" :key="i">
+          <template v-if="lines">
+            <CodeBlockLine v-for="(line, index) in lines" :key="index">
+              {{ line }}
+            </CodeBlockLine>
+          </template>
+          <slot v-else />
         </template>
-        <slot v-else />
-      </template>
+      </Primitive>
     </Primitive>
-  </Primitive>
+  </ScrollArea>
 </template>

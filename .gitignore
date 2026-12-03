@@ -18,6 +18,9 @@ node_modules
 logs
 *.log
 
+# Sources module output
+app/generated
+
 # Misc
 .DS_Store
 .fleet

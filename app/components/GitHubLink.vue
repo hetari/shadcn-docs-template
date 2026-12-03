@@ -18,9 +18,13 @@ const isCacheFresh = computed(() => {
   );
 });
 
-const { data, error } = useFetch<{
+type GitHubRepoMeta = {
   stargazers_count: number;
-}>(siteConfig.links.githubAPI, {
+};
+
+const githubApi = siteConfig.links.githubAPI as `${string}://${string}`;
+
+const { data, error } = useFetch<GitHubRepoMeta>(githubApi, {
   key: "github-stargazers",
   lazy: true,
   server: false,
@@ -72,13 +76,12 @@ const stars = computed<string | null>(() => {
 </script>
 
 <template>
-  <Button as-child class="h-8 shadow-none" size="sm" variant="ghost">
+  <Button class="h-8 shadow-none" size="sm" variant="ghost" as-child>
     <NuxtLink
       :to="siteConfig.links.github"
       rel="noreferrer"
       target="_blank"
       external
-      prefetch-on="interaction"
     >
       <span class="sr-only">GitHub</span>
       <svg

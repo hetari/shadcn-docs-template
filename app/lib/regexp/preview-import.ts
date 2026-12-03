@@ -23,9 +23,12 @@ const IMPORT_FROM_QUOTED = exactly(
   ),
 );
 
+/** Captured groups from a magic-regexp `exec` or a manual test fixture. */
+export type ImportPathMatch = readonly (string | undefined)[];
+
 /** Module path from import patterns that pair quote-specific captures. */
 export function importModuleSpecifier(
-  match: RegExpMatchArray,
+  match: ImportPathMatch,
   pathGroup: number,
 ): string | undefined {
   const path = match[pathGroup] ?? match[pathGroup + 1];
@@ -73,7 +76,7 @@ export const TYPE_IMPORT_SEGMENT_RE = createRegExp(
     exactly("type"),
     whitespace,
   ).at.lineStart(),
-  new Set([caseInsensitive]),
+  [caseInsensitive],
 );
 
 export const TYPE_ONLY_IMPORT_LINE_RE = createRegExp(

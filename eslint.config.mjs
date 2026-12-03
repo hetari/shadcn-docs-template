@@ -108,6 +108,46 @@ export default withNuxt(
           "regexp/no-useless-assertions": "off",
         },
       },
+      {
+        files: ["**/*.{test,spec}.ts"],
+        rules: {
+          "node/no-process-env": "off",
+        },
+      },
+      {
+        files: ["app/lib/nuxt-payload-extraction.ts"],
+        rules: {
+          "node/no-process-env": "off",
+        },
+      },
+      {
+        files: [
+          "app/types/reka-floating-content.d.ts",
+          "app/types/tooltip-barrel-shim.ts",
+        ],
+        rules: {
+          "ts/consistent-type-definitions": "off",
+          "ts/no-empty-object-type": "off",
+        },
+      },
+      {
+        files: [
+          "**/*.{ts,tsx,mts,vue,mjs,cjs,js}",
+        ],
+        ignores: [
+          "app/components/ui/**",
+        ],
+        rules: {
+          "no-restricted-syntax": [
+            "error",
+            {
+              selector: "VariableDeclarator > Literal[regex]",
+              message:
+                "Use createRegExp from magic-regexp in app/lib/regexp/ instead of a regex literal.",
+            },
+          ],
+        },
+      },
     ],
   ),
 );

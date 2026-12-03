@@ -41,9 +41,36 @@ const lang = computed(() => props.language.replace(LANGUAGE_PREFIX_RE, ""));
 const trimmedCode = computed(() => props.code.trimEnd());
 const IconExtension = computed(() => getIconForLanguageExtension(lang.value));
 
-const serverLines = import.meta.server
-  ? await highlightCode(trimmedCode.value, lang.value).catch(() => null)
-  : null;
+function codeBlockStateKey(code: string, language: string) {
+  let h = 0;
+  const s = `${language}\0${code}`;
+  for (let i = 0; i < s.length; i++)
+    h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return `docs-code-block:${h.toString(36)}`;
+}
+
+const linesStateKey = codeBlockStateKey(
+  props.code.trimEnd(),
+  props.language.replace(LANGUAGE_PREFIX_RE, ""),
+);
+const ssrLines = useState<HighlightedToken[][] | null>(linesStateKey, () => null);
+const nuxtApp = useNuxtApp();
+
+if (import.meta.server) {
+  ssrLines.value = await highlightCode(trimmedCode.value, lang.value).catch(() => null);
+}
+else if (nuxtApp.isHydrating && ssrLines.value == null) {
+  // Payload may omit per-instance useState; re-highlight so client HTML matches SSR.
+  ssrLines.value = await highlightCode(trimmedCode.value, lang.value).catch(() => null);
+}
+
+const hydrateTokens = shallowRef(nuxtApp.isHydrating);
+if (import.meta.client) {
+  nuxtApp.hooks.hookOnce("app:suspense:resolve", () => {
+    hydrateTokens.value = false;
+  });
+}
+
 const clientLines = useHighlightedCode(
   () => trimmedCode.value,
   () => lang.value,
@@ -55,10 +82,15 @@ function tokensAreHighlighted(line: HighlightedToken[]) {
 
 const lines = computed(() => {
   const client = clientLines.value;
+  if (hydrateTokens.value) {
+    if (ssrLines.value)
+      return ssrLines.value;
+    return client;
+  }
   if (client.some(tokensAreHighlighted))
     return client;
-  if (serverLines)
-    return serverLines;
+  if (ssrLines.value)
+    return ssrLines.value;
   return client;
 });
 
@@ -79,7 +111,7 @@ const contentClass = computed(() =>
 
 const codeBlockClass = computed(() =>
   cn(
-    "m-0 overflow-hidden rounded-lg border-0 bg-accent dark:bg-accent",
+    "m-0 overflow-hidden rounded-lg border-0 bg-accent",
     props.preview && "my-0",
     props.preview && props.class,
   ),

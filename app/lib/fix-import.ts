@@ -1,24 +1,36 @@
-import { FIX_IMPORT_RE } from "~/lib/regexp/fix-import";
+import type { ResolvedSourcesConfig } from "~/lib/sources/types";
+import { COMPONENT_IMPORT_REWRITE_RE } from "~/lib/regexp/fix-import";
+import { DEFAULT_DISPLAY_COMPONENTS, DEFAULT_DISPLAY_UI } from "~/lib/sources/defaults";
 
-function replacement(...args: any[]) {
-  const [match, type, component] = args;
+export type FixImportDisplay = ResolvedSourcesConfig["display"];
 
-  if (type.endsWith("components")) {
-    return `@/components/${component}`;
-  }
-  else if (type.endsWith("ui")) {
-    return `@/components/ui/${component}`;
-  }
-  else if (type.endsWith("composables")) {
-    return `@/composables/${component}`;
-  }
-  else if (type.endsWith("lib")) {
-    return `@/lib/${component}`;
-  }
+const DEFAULT_DISPLAY: FixImportDisplay = {
+  ui: DEFAULT_DISPLAY_UI,
+  components: DEFAULT_DISPLAY_COMPONENTS,
+};
 
-  return match;
+function displayPrefix(value: string): string {
+  if (!value)
+    return value;
+  return value.endsWith("/") ? value : `${value}/`;
 }
 
-export function fixImport(content: string): string {
-  return content.replace(FIX_IMPORT_RE, replacement);
+export function fixImport(
+  content: string,
+  display: FixImportDisplay = DEFAULT_DISPLAY,
+): string {
+  return content.replace(
+    COMPONENT_IMPORT_REWRITE_RE,
+    (match, uiSegment: string | undefined) => {
+      const isUiImport = uiSegment === "ui/" || match.endsWith("ui/");
+      if (isUiImport) {
+        if (!display.ui)
+          return match;
+        return displayPrefix(display.ui);
+      }
+      if (!display.components)
+        return match;
+      return displayPrefix(display.components);
+    },
+  );
 }
