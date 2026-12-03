@@ -54,6 +54,8 @@ describe("sources defaults", () => {
   it("maps app source paths to preview glob keys", () => {
     expect(appPathToPreviewGlobKey("app/components/demo/ButtonDemo.vue"))
       .toBe("../components/demo/ButtonDemo.vue");
+    expect(appPathToPreviewGlobKey("./app/components/demo/ButtonDemo.vue"))
+      .toBe("../components/demo/ButtonDemo.vue");
   });
 
   it("resolves the default ButtonDemo file on disk", async () => {

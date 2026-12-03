@@ -54,6 +54,7 @@ export default defineNuxtConfig({
   typescript: {
     tsConfig: {
       exclude: ["**/*.test.ts", "**/*.spec.ts"],
+      include: ["../app/types/reka-floating-content.d.ts"],
       compilerOptions: {
         paths: {
           "../app/components/ui/tooltip/index": [tooltipBarrelTypeShim],

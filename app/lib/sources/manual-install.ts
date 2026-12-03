@@ -124,7 +124,7 @@ export async function listManualInstallSteps(
     }
     if (!isPathContainedInRoot(canonicalTarget, canonicalInstallRoot))
       continue;
-    await walkInstallFiles(canonicalTarget, rootDir, installRoot, folder, steps);
+    await walkInstallFiles(targetDir, rootDir, installRoot, folder, steps);
   }
 
   return withDuplicateTitles(sortInstallSteps(steps, folder));

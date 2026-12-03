@@ -33,12 +33,12 @@ async function loadSource() {
     code.value = result;
 }
 
-await loadSource();
-
 watch(
   () => [props.name, props.language] as const,
   () => void loadSource(),
 );
+
+await loadSource();
 
 const codeBlockProps = computed(() => ({
   code: code.value,

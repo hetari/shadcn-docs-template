@@ -121,9 +121,13 @@ export default withNuxt(
         },
       },
       {
-        files: ["app/types/reka-floating-content.d.ts"],
+        files: [
+          "app/types/reka-floating-content.d.ts",
+          "app/types/tooltip-barrel-shim.ts",
+        ],
         rules: {
           "ts/consistent-type-definitions": "off",
+          "ts/no-empty-object-type": "off",
         },
       },
       {

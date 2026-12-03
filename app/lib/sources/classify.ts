@@ -1,11 +1,18 @@
 import type { ResolvedSourcesConfig } from "./types";
 import { normalizeConfigRoot } from "./resolve-config";
 
+function isUnderReadableRoot(normalizedInput: string, root: string): boolean {
+  const normalizedRoot = normalizeConfigRoot(root);
+  if (normalizedRoot === "" || normalizedRoot === ".") {
+    return normalizedInput.includes("/");
+  }
+  return normalizedInput === normalizedRoot
+    || normalizedInput.startsWith(`${normalizedRoot}/`);
+}
+
 export function looksLikeSourcePath(input: string, config: ResolvedSourcesConfig): boolean {
   const normalizedInput = normalizeConfigRoot(input);
-  return config.readableRoots.some(
-    root => normalizedInput === root || normalizedInput.startsWith(`${root}/`),
-  );
+  return config.readableRoots.some(root => isUnderReadableRoot(normalizedInput, root));
 }
 
 export function isContentName(input: string, config: ResolvedSourcesConfig): boolean {

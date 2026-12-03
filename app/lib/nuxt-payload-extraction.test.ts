@@ -33,24 +33,29 @@ describe("payloadExtractionForNuxtCommand", () => {
     ).toBe(false);
   });
 
-  it("skips global options before the dev subcommand", () => {
-    expect(
-      payloadExtractionForNuxtCommand([
+  it.each([
+    {
+      name: "separate --cwd flag",
+      argv: [
         "/usr/bin/node",
         "/app/node_modules/nuxt/bin/nuxt.mjs",
         "--cwd",
         "/app",
         "dev",
-      ]),
-    ).toBe(false);
-    expect(
-      payloadExtractionForNuxtCommand([
+      ],
+    },
+    {
+      name: "combined --cwd= path",
+      argv: [
         "/usr/bin/node",
         "/app/node_modules/nuxt/bin/nuxt.mjs",
         "--cwd=/app",
         "dev",
-      ]),
-    ).toBe(false);
+      ],
+    },
+  ])("skips global options before the dev subcommand ($name)", ({ argv }) => {
+    process.env[PAYLOAD_EXTRACTION_OFF_ENV] = "0";
+    expect(payloadExtractionForNuxtCommand(argv)).toBe(false);
   });
 
   it("uses client extraction for nuxt build", () => {

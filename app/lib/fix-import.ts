@@ -9,6 +9,12 @@ const DEFAULT_DISPLAY: FixImportDisplay = {
   components: DEFAULT_DISPLAY_COMPONENTS,
 };
 
+function displayPrefix(value: string): string {
+  if (!value)
+    return value;
+  return value.endsWith("/") ? value : `${value}/`;
+}
+
 export function fixImport(
   content: string,
   display: FixImportDisplay = DEFAULT_DISPLAY,
@@ -20,11 +26,11 @@ export function fixImport(
       if (isUiImport) {
         if (!display.ui)
           return match;
-        return display.ui;
+        return displayPrefix(display.ui);
       }
       if (!display.components)
         return match;
-      return display.components;
+      return displayPrefix(display.components);
     },
   );
 }

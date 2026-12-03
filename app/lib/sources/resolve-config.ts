@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import { CONFIG_ROOT_BACKSLASH_RE } from "~/lib/regexp/path";
 import type { ResolvedSourcesConfig, SourcesConfig } from "./types";
 import {
@@ -14,6 +15,20 @@ function uniqueRoots(roots: string[]): string[] {
   return [...new Set(roots)];
 }
 
+export class SourcesConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SourcesConfigError";
+  }
+}
+
+function assertRelativeConfigRoot(root: string, label: string): void {
+  const unix = root.replace(CONFIG_ROOT_BACKSLASH_RE, "/");
+  if (isAbsolute(unix)) {
+    throw new SourcesConfigError(`${label} must be relative to the app root`);
+  }
+}
+
 export function normalizeConfigRoot(root: string): string {
   let normalized = root.replace(CONFIG_ROOT_BACKSLASH_RE, "/");
   if (normalized.startsWith("./"))
@@ -23,7 +38,9 @@ export function normalizeConfigRoot(root: string): string {
   return normalized;
 }
 
-function normalizeRootList(roots: string[]): string[] {
+function normalizeRootList(roots: string[], label: string): string[] {
+  for (const root of roots)
+    assertRelativeConfigRoot(root, label);
   return roots.map(normalizeConfigRoot);
 }
 
@@ -50,12 +67,15 @@ function resolveDisplay(
 export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConfig {
   const demoRoots = normalizeRootList(
     input?.demoRoots === undefined ? [...DEFAULT_DEMO_ROOTS] : [...input.demoRoots],
+    "demoRoots",
   );
   const uiRoots = normalizeRootList(
     input?.uiRoots === undefined ? [...DEFAULT_UI_ROOTS] : [...input.uiRoots],
+    "uiRoots",
   );
   const installRoots = normalizeRootList(
     input?.installRoots === undefined ? [...DEFAULT_INSTALL_ROOTS] : [...input.installRoots],
+    "installRoots",
   );
 
   const display = resolveDisplay(input?.display);

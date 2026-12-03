@@ -6,7 +6,7 @@ import { looksLikeSourcePath } from "./classify";
 import { listManualInstallSteps } from "./manual-install";
 import { hasParentSegment, SourcePathError } from "./path-guards";
 import { readSourceAtPath } from "./read-source";
-import { resolveSourcesConfig } from "./resolve-config";
+import { resolveSourcesConfig, SourcesConfigError } from "./resolve-config";
 
 const rootDir = resolve(import.meta.dirname, "../../..");
 const config = resolveSourcesConfig();
@@ -67,6 +67,18 @@ describe("source API confinement", () => {
     expect(steps.every(step => step.sourcePath.startsWith("app/components/ui/"))).toBe(true);
     expect(steps.every(step => !step.filename.endsWith(".test.ts"))).toBe(true);
     expect(steps[0]?.filename).toBe("Button.vue");
+  });
+
+  it("rejects absolute install roots", () => {
+    expect(() =>
+      resolveSourcesConfig({ installRoots: ["/"] }),
+    ).toThrow(SourcesConfigError);
+  });
+
+  it("treats app-root-relative paths when a root is the app directory", () => {
+    const appRoot = resolveSourcesConfig({ demoRoots: ["."] });
+    expect(looksLikeSourcePath("src/Widget.vue", appRoot)).toBe(true);
+    expect(looksLikeSourcePath("ButtonDemo", appRoot)).toBe(false);
   });
 
   it("treats paths under readable roots as source paths", () => {

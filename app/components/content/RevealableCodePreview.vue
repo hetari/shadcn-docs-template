@@ -27,6 +27,27 @@ const clipMaxHeightPx = computed(() => {
   const full = Math.max(contentHeight.value, collapsedHeightPx);
   return expanded.value ? full : collapsedHeightPx;
 });
+
+function focusRevealedContent(root: HTMLElement) {
+  const codeContent = root.querySelector<HTMLElement>("[data-slot=\"code-block-content\"]");
+  if (codeContent) {
+    codeContent.focus();
+    return;
+  }
+  const focusable = root.querySelector<HTMLElement>(
+    "button, [href], input, select, textarea, [tabindex]:not([tabindex=\"-1\"])",
+  );
+  focusable?.focus();
+}
+
+function showCode() {
+  expanded.value = true;
+  nextTick(() => {
+    const root = contentRef.value;
+    if (root)
+      focusRevealedContent(root);
+  });
+}
 </script>
 
 <template>
@@ -41,6 +62,7 @@ const clipMaxHeightPx = computed(() => {
     >
       <div
         ref="content"
+        tabindex="-1"
         :inert="!expanded"
         :class="cn(
           'blur-none transition-[filter] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
@@ -68,7 +90,7 @@ const clipMaxHeightPx = computed(() => {
         <Button
           class="shadow-sm transition-transform duration-200 ease-out active:scale-[0.98] motion-reduce:transition-none"
           :tabindex="expanded ? -1 : undefined"
-          @click="expanded = true"
+          @click="showCode"
         >
           Show code
         </Button>

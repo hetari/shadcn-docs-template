@@ -3,9 +3,16 @@ import { BACKSLASH_RE } from "~/lib/regexp/path";
 /** Directory of the generated `preview-globs` module, relative to the Nuxt root. */
 export const PREVIEW_GLOBS_MODULE_DIR = "app/generated";
 
+function pathSegments(path: string): string[] {
+  return path
+    .replace(BACKSLASH_RE, "/")
+    .split("/")
+    .filter(part => part.length > 0 && part !== ".");
+}
+
 function posixRelative(from: string, to: string): string {
-  const fromParts = from.replace(BACKSLASH_RE, "/").split("/").filter(Boolean);
-  const toParts = to.replace(BACKSLASH_RE, "/").split("/").filter(Boolean);
+  const fromParts = pathSegments(from);
+  const toParts = pathSegments(to);
   let shared = 0;
   while (
     shared < fromParts.length

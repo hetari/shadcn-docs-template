@@ -43,6 +43,20 @@ describe("fixImport display rewrite", () => {
     expect(fixImport(input, resolveSourcesConfig().display)).toBe(input);
   });
 
+  it("adds a trailing slash when display prefixes omit it", () => {
+    const display = {
+      ui: "@workspace/ui",
+      components: "@workspace/components",
+    };
+    const input = [
+      "import { Button } from \"@/components/ui/button\"",
+      "import Logo from \"@/components/BrandLogo.vue\"",
+    ].join("\n");
+    const output = fixImport(input, display);
+    expect(output).toContain("@workspace/ui/button");
+    expect(output).toContain("@workspace/components/BrandLogo.vue");
+  });
+
   it("does not apply the components prefix inside ui imports", () => {
     const display = resolveSourcesConfig({
       display: {
