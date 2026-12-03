@@ -34,7 +34,7 @@ const flatControls = computed(() =>
         class="static top-auto right-auto bg-transparent"
       />
     </div>
-    <ScrollArea
+    <DocsScrollArea
       type="auto"
       class="min-h-0 flex-1"
       viewport-class="scroll-fade [--scroll-fade-reveal:0.75rem]"
@@ -87,6 +87,6 @@ const flatControls = computed(() =>
           />
         </div>
       </div>
-    </ScrollArea>
+    </DocsScrollArea>
   </div>
 </template>

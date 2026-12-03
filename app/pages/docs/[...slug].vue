@@ -226,8 +226,8 @@ defineOgImage("Custom", {
       </div>
       <div
         class="
-          sticky top-[calc(var(--header-height)+1px)] z-30 ms-auto hidden h-[calc(100svh-var(--header-height)-var(--footer-height))] w-72 flex-col gap-4 overflow-hidden
-          overscroll-none pb-8 xl:flex
+          sticky top-[calc(var(--header-height)+1px)] z-30 ms-auto hidden h-[calc(100svh-var(--header-height)-var(--footer-height))] w-72 flex-col gap-4 overflow-hidden pb-8
+          xl:flex
         "
       >
         <div class="h-(--top-spacing) shrink-0" />

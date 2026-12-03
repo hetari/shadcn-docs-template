@@ -2,6 +2,8 @@ import { anyOf, createRegExp, digit, exactly, global, letter } from "magic-regex
 
 export const LANGUAGE_PREFIX_RE = createRegExp(exactly("language-").at.lineStart());
 
+export const TRAILING_NEWLINE_RE = createRegExp(exactly("\n").at.lineEnd());
+
 export const LUCIDE_PREFIX_RE = createRegExp(exactly("lucide:").at.lineStart());
 
 export const ICON_PREFIX_RE = createRegExp(exactly("icon-").at.lineStart());

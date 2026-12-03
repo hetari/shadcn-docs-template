@@ -268,8 +268,10 @@ watch(hasControls, async (visible) => {
         class="relative flex min-h-0 min-w-0 flex-col md:flex-1"
         :class="stageStageClass"
       >
-        <ScrollArea
+        <DocsScrollArea
           horizontal
+          type="auto"
+          chain-page-scroll
           class="size-full min-h-0 min-w-0"
           :viewport-class="stageViewportClass"
         >
@@ -285,7 +287,7 @@ watch(hasControls, async (visible) => {
               </template>
             </component>
           </div>
-        </ScrollArea>
+        </DocsScrollArea>
 
         <!-- Outside the scrollport so replay and controls stay put while the preview scrolls. -->
         <div

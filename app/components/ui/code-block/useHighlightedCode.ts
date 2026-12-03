@@ -11,7 +11,7 @@ export function useHighlightedCode(
   const highlighter = shallowRef<Highlighter | null>(null);
 
   watch(() => toValue(language), (lang, _, onCleanup) => {
-    // Highlighting runs in the browser; DocsCodeBlock restores SSR tokens via useState until this loads.
+    // Highlighting runs in the browser. The server renders the plain lines.
     if (typeof window === "undefined")
       return;
 

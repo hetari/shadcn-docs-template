@@ -134,11 +134,8 @@ function showCode() {
 }
 
 /*
-  CodeBlockContent sets max-h-* on the ScrollArea root. The viewport uses
-  height: 100% (size-full), which does not resolve against max-height, so the
-  viewport grows with the code and the root never scrolls.
-  Height auto plus the root's max-height lets short snippets shrink and long
-  ones scroll inside the Reka viewport.
+  DocsCodeBlockContent caps height on the DocsScrollArea root. Reka viewports need
+  height auto so max-height on the root produces a scrollport.
 */
 :deep([data-docs-code] [data-reka-scroll-area-viewport]) {
   height: auto !important;

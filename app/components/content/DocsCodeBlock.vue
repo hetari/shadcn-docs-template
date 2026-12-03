@@ -6,7 +6,6 @@ import { getIconForLanguageExtension } from "@/components/Icons";
 import {
   CodeBlock,
   CodeBlockActions,
-  CodeBlockContent,
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockLine,
@@ -127,7 +126,7 @@ const wrapperClass = computed(() =>
 
 <template>
   <template v-if="contentOnly">
-    <CodeBlockContent :line-numbers="lineNumbers" :class="cn(contentClass, props.class)">
+    <DocsCodeBlockContent :line-numbers="lineNumbers" :class="cn(contentClass, props.class)">
       <CodeBlockLine
         v-for="(line, index) in lines"
         :key="index"
@@ -135,7 +134,7 @@ const wrapperClass = computed(() =>
       >
         <CodeBlockToken v-for="(token, i) in line" :key="i" :token="token" />
       </CodeBlockLine>
-    </CodeBlockContent>
+    </DocsCodeBlockContent>
   </template>
 
   <div v-else :class="wrapperClass">
@@ -152,7 +151,7 @@ const wrapperClass = computed(() =>
       <CodeBlockActions v-else>
         <CodeBlockCopyButton :value="trimmedCode" />
       </CodeBlockActions>
-      <CodeBlockContent :line-numbers="lineNumbers" :class="contentClass">
+      <DocsCodeBlockContent :line-numbers="lineNumbers" :class="contentClass">
         <CodeBlockLine
           v-for="(line, index) in lines"
           :key="index"
@@ -160,7 +159,7 @@ const wrapperClass = computed(() =>
         >
           <CodeBlockToken v-for="(token, i) in line" :key="i" :token="token" />
         </CodeBlockLine>
-      </CodeBlockContent>
+      </DocsCodeBlockContent>
     </CodeBlock>
   </div>
 </template>

@@ -109,9 +109,9 @@ Register the shared UI package in normal Nuxt config—**not** in `sources`:
 
 Once the UI package is registered, **Label**, **Switch**, and **Slider** in the customize panel resolve like any other primitive from that package. In the standalone template they live under `app/components/ui` because there is no separate UI package.
 
-### Code tab `ScrollArea`
+### Docs code blocks and scrolling
 
-The docs app ships its own `app/components/ui/code-block/CodeBlockContent.vue` (Reka `ScrollArea` + horizontal scroll). If your UI package copies an older `CodeBlockContent` that uses native `overflow-auto`, keep `DocsCodeBlock.vue` importing **docs-local** `CodeBlockContent`, not the package barrel.
+Stock `app/components/ui/code-block/CodeBlockContent.vue` matches upstream shadcn-vue (`overflow-auto` on the `<pre>`). Docs previews use `DocsCodeBlockContent.vue` with `DocsScrollArea.vue` (horizontal scroll + viewport classes) so source under component previews scrolls with Reka scrollbars.
 
 ## Preview customize and `replay`
 

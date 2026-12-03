@@ -6,7 +6,7 @@
       "name": "shadcn-docs-template",
       "dependencies": {
         "@fontsource-variable/inter": "^5.3.0",
-        "@lucide/vue": "^1.84.0",
+        "@lucide/vue": "^1.87.0",
         "@nuxt/content": "^3.17.0",
         "@nuxt/fonts": "0.14.0",
         "@nuxtjs/color-mode": "4.0.0",
@@ -25,7 +25,7 @@
         "nuxt": "^4.7.0",
         "nuxt-og-image": "^6.10.4",
         "nuxt-shiki": "0.3.2",
-        "reka-ui": "2.12.0",
+        "reka-ui": "^2.12.0",
         "shadcn-nuxt": "2.4.3",
         "shadcn-vue": "^2.9.0",
         "shiki": "^4.6.0",
@@ -439,7 +439,7 @@
 
     "@json-render/core": ["@json-render/core@0.23.2", "", { "dependencies": { "zod": "^4.3.6" } }, "sha512-2BRXjS2uWLLmlPnlw9kvtCYJFSmnYqBhUyqf6dx7MheKhedGoz80rf4s0XTdGDVue2MLwnFqpcamcEnHi1HLeQ=="],
 
-    "@lucide/vue": ["@lucide/vue@1.84.0", "", { "peerDependencies": { "vue": ">=3.0.1" } }, "sha512-vZ3zqp8djXeuphloLxcFuQ2ehHdorPBIHXUy6H70Z62zxUoufQOqqo+pFyQRgMiZSvVtr5oCUeF45WynvBJfbw=="],
+    "@lucide/vue": ["@lucide/vue@1.87.0", "", { "peerDependencies": { "vue": ">=3.0.1" } }, "sha512-eQZMGUzcm7fZE3Mto3t9q/pMA5/kYK1xF87SGXm6Po/RlY6FowyhrWN3kav/0V/jERe7dhARrXxHkQhCwRJkAQ=="],
 
     "@manypkg/find-root": ["@manypkg/find-root@3.1.0", "", { "dependencies": { "@manypkg/tools": "^2.1.0" } }, "sha512-BcSqCyKhBVZ5YkSzOiheMCV41kqAFptW6xGqYSTjkVTl9XQpr+pqHhwgGCOHQtjDCv7Is6EFyA14Sm5GVbVABA=="],
 

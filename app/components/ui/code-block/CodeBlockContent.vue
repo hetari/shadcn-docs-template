@@ -49,58 +49,36 @@ function getLines() {
 </script>
 
 <template>
-  <ScrollArea
-    horizontal
-    :class="cn('min-h-0 w-full min-w-0', props.class)"
-    :viewport-class="cn(
-      'scroll-fade-x',
-      wrap && 'scroll-fade-y',
+  <Primitive
+    as="pre"
+    data-slot="code-block-content"
+    :data-wrap="wrap || undefined"
+    :data-numbered="lineNumbers || undefined"
+    dir="ltr"
+    tabindex="0"
+    :style="{ counterReset: `line ${startLine - 1}` }"
+    :class="cn(
+      `
+        min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
+        group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
+        group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
+      `,
+      props.class,
     )"
   >
     <Primitive
-      as="pre"
-      data-slot="code-block-content"
-      :data-wrap="wrap || undefined"
-      :data-numbered="lineNumbers || undefined"
-      dir="ltr"
-      tabindex="0"
-      :style="{ counterReset: `line ${startLine - 1}` }"
-      :class="cn(
-        `
-          m-0 min-h-0 min-w-0 p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
-          group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
-          group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
-        `,
-      )"
+      as="code"
+      data-slot="code-block-code"
+      class="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
     >
-      <Primitive
-        as="code"
-        data-slot="code-block-code"
-        class="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
-      >
-        <template v-for="(lines, i) in [getLines()]" :key="i">
-          <template v-if="lines">
-            <CodeBlockLine v-for="(line, index) in lines" :key="index">
-              {{ line }}
-            </CodeBlockLine>
-          </template>
-          <slot v-else />
+      <template v-for="(lines, i) in [getLines()]" :key="i">
+        <template v-if="lines">
+          <CodeBlockLine v-for="(line, index) in lines" :key="index">
+            {{ line }}
+          </CodeBlockLine>
         </template>
-      </Primitive>
+        <slot v-else />
+      </template>
     </Primitive>
-  </ScrollArea>
+  </Primitive>
 </template>
-
-<style scoped>
-/*
-  max-h-* is set on this ScrollArea root. The Reka viewport uses height: 100%
-  (size-full), which does not resolve against max-height, so the viewport grows
-  with the code and no scrollbar appears. Height auto plus the root max-height
-  lets short snippets shrink and long ones scroll.
-*/
-:deep([data-reka-scroll-area-viewport]) {
-  height: auto !important;
-  max-height: inherit;
-  min-width: 0;
-}
-</style>

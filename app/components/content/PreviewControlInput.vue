@@ -114,7 +114,7 @@ const numberModel = computed({
         align="start"
         class="w-(--reka-dropdown-menu-trigger-width) overflow-hidden p-0"
       >
-        <ScrollArea
+        <DocsScrollArea
           type="auto"
           class="w-full"
           viewport-class="max-h-60 scroll-fade [--scroll-fade-reveal:0.75rem]"
@@ -132,7 +132,7 @@ const numberModel = computed({
               {{ label }}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
-        </ScrollArea>
+        </DocsScrollArea>
       </DropdownMenuContent>
     </DropdownMenu>
 
