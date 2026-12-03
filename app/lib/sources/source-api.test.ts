@@ -79,6 +79,15 @@ describe("source API confinement", () => {
     const appRoot = resolveSourcesConfig({ demoRoots: ["."] });
     expect(looksLikeSourcePath("src/Widget.vue", appRoot)).toBe(true);
     expect(looksLikeSourcePath("ButtonDemo", appRoot)).toBe(false);
+    expect(looksLikeSourcePath("border-beam/basic", appRoot)).toBe(false);
+  });
+
+  it("keeps slashed demo names as content when install root is the app directory", () => {
+    const withInstallDot = resolveSourcesConfig({
+      demoRoots: ["packages/registry/demos"],
+      installRoots: ["."],
+    });
+    expect(looksLikeSourcePath("border-beam/basic", withInstallDot)).toBe(false);
   });
 
   it("treats paths under readable roots as source paths", () => {

@@ -1,7 +1,5 @@
+import { LEADING_SLASH_RE, TRAILING_SLASH_RE } from "~/lib/regexp/path";
 import { appPathToPreviewGlobKey } from "./glob-keys";
-
-const TRAILING_SLASH_RE = /\/$/;
-const LEADING_SLASH_RE = /^\//;
 
 export function resolveSpecifierModulePath(
   specifier: string,

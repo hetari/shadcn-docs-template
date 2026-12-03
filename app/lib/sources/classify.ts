@@ -1,10 +1,15 @@
 import type { ResolvedSourcesConfig } from "./types";
 import { normalizeConfigRoot } from "./resolve-config";
 
+function lastSegmentLooksLikeFile(normalizedInput: string): boolean {
+  const segment = normalizedInput.split("/").pop() ?? "";
+  return segment.includes(".");
+}
+
 function isUnderReadableRoot(normalizedInput: string, root: string): boolean {
   const normalizedRoot = normalizeConfigRoot(root);
   if (normalizedRoot === "" || normalizedRoot === ".") {
-    return normalizedInput.includes("/");
+    return normalizedInput.includes("/") && lastSegmentLooksLikeFile(normalizedInput);
   }
   return normalizedInput === normalizedRoot
     || normalizedInput.startsWith(`${normalizedRoot}/`);
