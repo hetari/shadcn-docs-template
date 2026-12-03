@@ -1,4 +1,4 @@
-import { anyOf, charIn, createRegExp, exactly, global } from "magic-regexp";
+import { anyOf, charIn, createRegExp, exactly, global, letter } from "magic-regexp";
 
 export const BACKSLASH_RE = createRegExp(exactly("\\"), [global]);
 
@@ -13,3 +13,5 @@ export const INSTALL_TEST_FILE_RE = createRegExp(
 export const TRAILING_SLASH_RE = createRegExp(exactly("/").at.lineEnd());
 
 export const LEADING_SLASH_RE = createRegExp(exactly("/").at.lineStart());
+
+export const CONFIG_ROOT_WINDOWS_DRIVE_RE = createRegExp(letter, exactly(":"));

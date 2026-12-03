@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { looksLikeSourcePath } from "./classify";
 import { listManualInstallSteps } from "./manual-install";
@@ -23,11 +23,39 @@ describe("source API confinement", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("returns 400 for parent-segment paths", async () => {
+  it("returns 400 for parent-segment paths that leave readable roots", async () => {
     await expect(
       readSourceAtPath("app/../package.json", config, rootDir),
     ).rejects.toBeInstanceOf(SourcePathError);
     expect(hasParentSegment("app/../package.json")).toBe(true);
+  });
+
+  it("reads a file under a parent-relative monorepo root", async () => {
+    const temp = await mkdtemp(join(tmpdir(), "source-api-parent-"));
+    try {
+      const docs = join(temp, "apps", "docs");
+      const example = join(temp, "packages", "registry", "demos", "Widget.vue");
+      await mkdir(dirname(example), { recursive: true });
+      await mkdir(join(docs, "app/components"), { recursive: true });
+      await writeFile(example, "<template>ok</template>", "utf8");
+      const parent = resolveSourcesConfig({
+        demoRoots: ["../../packages/registry/demos"],
+        uiRoots: [],
+        installRoots: [],
+      });
+      const text = await readSourceAtPath(
+        "../../packages/registry/demos/Widget.vue",
+        parent,
+        docs,
+      );
+      expect(text).toContain("ok");
+      await expect(
+        readSourceAtPath("../../packages/../../../outside.txt", parent, docs),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    finally {
+      await rm(temp, { recursive: true, force: true });
+    }
   });
 
   it("returns 400 for absolute paths", async () => {

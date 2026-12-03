@@ -1,8 +1,8 @@
 import { constants } from "node:fs";
 import { access, readFile, realpath } from "node:fs/promises";
-import { normalize, resolve } from "node:path";
+import { isAbsolute, normalize, resolve } from "node:path";
 import type { ResolvedSourcesConfig } from "./types";
-import { hasParentSegment, isPathContainedInRoot, resolveInsideRoots, SourcePathError } from "./path-guards";
+import { isPathContainedInRoot, resolveInsideRoots, SourcePathError } from "./path-guards";
 
 async function assertRealPathStillInsideRoots(
   confinedPath: string,
@@ -33,7 +33,7 @@ export async function readSourceAtPath(
   if (typeof appPath !== "string" || appPath.length === 0) {
     throw new SourcePathError(400, "Missing path");
   }
-  if (hasParentSegment(appPath) || appPath.startsWith("/")) {
+  if (isAbsolute(appPath) || appPath.startsWith("/")) {
     throw new SourcePathError(400, "Invalid source path");
   }
 

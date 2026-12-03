@@ -14,12 +14,13 @@ The `shadcn-docs-sources` module (`configKey: "sources"`) resolves paths when th
 | ----- | ------------------ | ----------------- |
 | `demoRoots` | `["app/components/demo"]` | **Omit** to keep the default. **Provide** a list to **replace** the default demo root (the in-app demo folder is no longer scanned). **Pass `[]`** to turn demo roots off. |
 | `uiRoots` | `["app/components/ui"]` | Same **omit / replace / empty** rule. |
+| `componentRoots` | `[]` | Optional registry/shared component trees (e.g. `packages/registry/src/components`). Scanned like `uiRoots` for customize prop inference only. Prop types imported from sibling `types.ts` files are included automatically—keep props interfaces in that file when using `defineProps<MyProps>()`. **Omit** for standalone. |
 | `installRoots` | `["app/components/ui"]` | Roots manual install walks. Install-only roots are readable for the source API but are **not** included in preview `?raw` globs. |
 | `display.ui` | `"@/components/ui/"` | Prefix rewrite for UI imports in displayed source (code tab, manual install). **Omit** `display` for defaults. **Pass `display: {}`** to clear both prefixes (no rewrite). Set `ui` to `""` inside a partial `display` to clear only UI. |
 | `display.components` | `"@/components/"` | Prefix rewrite for non-UI app components in displayed source. |
 | `specifiers` | `{ "@/": "app", "~/": "app" }` | Map import prefixes to app-relative directories for **customize** only (first matching prefix wins). **Pass `{}`** to clear all specifier mappings. |
 
-Paths in `demoRoots`, `uiRoots`, `installRoots`, and specifier targets are **relative to the docs app root** (where `nuxt.config.ts` lives). After you change any root, **restart the dev server or rebuild** so the generated module is regenerated.
+Paths in `demoRoots`, `uiRoots`, `componentRoots`, `installRoots`, and specifier targets are **relative to the docs app root** (where `nuxt.config.ts` lives). In a monorepo, point them at the real workspace `packages` directory. When the docs app lives at `apps/docs`, that path is `../../packages/ui`, not `packages/ui` and not `../packages/ui`. Do **not** symlink `packages` into the docs app. A second tree makes Vite scan the same files twice, and preview globs then miss registry `types.ts` files, so the customize panel opens empty. `import.meta.glob` is emitted from `app/generated`, so `../../packages/ui` is written as `../../../../packages/ui`. After you change any root, **restart the dev server or rebuild** so the generated module is regenerated.
 
 The generated output (`app/generated/preview-globs.ts` and `app/generated/sources-config.json`) is listed in `.gitignore`. Do not commit it.
 
@@ -86,6 +87,18 @@ npm run dev -w @acme/docs
 yarn workspace @acme/docs dev
 ```
 
+## Reference: Sulaf monorepo
+
+[Sulaf](https://github.com/hetari/sulaf) vendors this app as `apps/docs` with:
+
+- `sources.demoRoots`: `../../packages/registry/src/examples` (registry live demos, not `app/components/demo`)
+- `sources.uiRoots`: `../../packages/ui/src/components/ui`
+- `sources.componentRoots`: `../../packages/registry/src/components` (so `customize` can infer props for registry components such as `BorderBeam`, including interfaces in sibling `types.ts`)
+- Specifier targets use the same `../../packages/...` paths so customize import lookup hits the glob keys
+- UI imports in app code: `@sulaf/ui/components/ui/...` (not `@/components/ui`)
+- No `apps/docs/packages` symlink. Workspace packages stay at the repo `packages/` directory only
+- Sync policy: selective upstream pulls that never overwrite Sulaf `content/**`, landing, or monorepo `nuxt.config.ts` (see Sulaf `apps/docs/UPSTREAM.md`)
+
 ## What stays outside `sources`
 
 Register the shared UI package in normal Nuxt config—**not** in `sources`:
@@ -95,6 +108,10 @@ Register the shared UI package in normal Nuxt config—**not** in `sources`:
 - `build.transpile` when the UI package ships untranspiled Vue
 
 Once the UI package is registered, **Label**, **Switch**, and **Slider** in the customize panel resolve like any other primitive from that package. In the standalone template they live under `app/components/ui` because there is no separate UI package.
+
+### Code tab `ScrollArea`
+
+The docs app ships its own `app/components/ui/code-block/CodeBlockContent.vue` (Reka `ScrollArea` + horizontal scroll). If your UI package copies an older `CodeBlockContent` that uses native `overflow-auto`, keep `DocsCodeBlock.vue` importing **docs-local** `CodeBlockContent`, not the package barrel.
 
 ## Preview customize and `replay`
 

@@ -39,6 +39,21 @@ const props = withDefaults(defineProps<{ title?: string }>(), {
     expect(controls.title?.supplied).not.toBe(true);
   });
 
+  it("reads props from an imported interface in a sibling types file", () => {
+    const types = `export interface BeamProps {
+  length?: number;
+  reveal?: boolean;
+}`;
+    const source = `<script setup lang="ts">
+import type { BeamProps } from "./types";
+const props = withDefaults(defineProps<BeamProps>(), { length: 10, reveal: false });
+</script>`;
+    const controls = inferControlsFromSource(source, "", types);
+    expect(controls.length?.value).toBe(10);
+    expect(controls.reveal?.value).toBe(false);
+    expect(inferControlsFromSource(source)).toEqual({});
+  });
+
   it("parses factory defaults with brackets inside strings", () => {
     const source = `<script setup lang="ts">
 const props = withDefaults(defineProps<{ items?: string[]; count?: number }>(), {

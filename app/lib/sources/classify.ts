@@ -1,5 +1,5 @@
 import type { ResolvedSourcesConfig } from "./types";
-import { normalizeConfigRoot } from "./resolve-config";
+import { normalizeConfigRoot } from "./config-root";
 
 function lastSegmentLooksLikeFile(normalizedInput: string): boolean {
   const segment = normalizedInput.split("/").pop() ?? "";

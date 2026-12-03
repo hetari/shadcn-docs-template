@@ -125,6 +125,26 @@ export const LOCAL_EXPORT_RE = createRegExp(
   [global],
 );
 
+/** `import type { … } from "./types"` (relative specifier only). */
+export const RELATIVE_TYPE_IMPORT_FROM_RE = createRegExp(
+  exactly("import"),
+  whitespace,
+  exactly("type"),
+  whitespace,
+  anyOf(
+    exactly("{", oneOrMore(charNotIn("}")), "}"),
+    exactly("*", whitespace, exactly("as"), whitespace, oneOrMore(wordChar)),
+  ),
+  whitespace,
+  exactly("from"),
+  whitespace,
+  anyOf(
+    exactly("\"", exactly(".", oneOrMore(charNotIn("\""))).grouped(), "\""),
+    exactly("'", exactly(".", oneOrMore(charNotIn("'"))).grouped(), "'"),
+  ),
+  [global],
+);
+
 export const VARIANT_IMPORT_RE = createRegExp(
   exactly("import"),
   whitespace,

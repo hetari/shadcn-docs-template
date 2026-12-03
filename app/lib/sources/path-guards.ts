@@ -31,10 +31,12 @@ export function isPathContainedInRoot(target: string, root: string): boolean {
 }
 
 export function resolveInsideRoots(appPath: string, roots: readonly string[], rootDir: string): string | null {
-  assertAppRelativePath(appPath);
+  if (typeof appPath !== "string" || appPath.length === 0 || isAbsolute(appPath))
+    return null;
   const absoluteTarget = normalize(resolve(rootDir, appPath));
   for (const root of roots) {
-    assertAppRelativePath(root);
+    if (isAbsolute(root))
+      continue;
     const absoluteRoot = normalize(resolve(rootDir, root));
     if (isPathContainedInRoot(absoluteTarget, absoluteRoot))
       return absoluteTarget;

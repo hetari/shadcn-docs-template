@@ -1,6 +1,5 @@
-import { isAbsolute } from "node:path";
-import { CONFIG_ROOT_BACKSLASH_RE } from "~/lib/regexp/path";
 import type { ResolvedSourcesConfig, SourcesConfig } from "./types";
+import { isAbsoluteConfigPath, normalizeConfigRoot } from "./config-root";
 import {
   DEFAULT_DEMO_ROOTS,
   DEFAULT_DISPLAY_COMPONENTS,
@@ -23,20 +22,12 @@ export class SourcesConfigError extends Error {
 }
 
 function assertRelativeConfigRoot(root: string, label: string): void {
-  const unix = root.replace(CONFIG_ROOT_BACKSLASH_RE, "/");
-  if (isAbsolute(unix)) {
+  if (isAbsoluteConfigPath(root)) {
     throw new SourcesConfigError(`${label} must be relative to the app root`);
   }
 }
 
-export function normalizeConfigRoot(root: string): string {
-  let normalized = root.replace(CONFIG_ROOT_BACKSLASH_RE, "/");
-  if (normalized.startsWith("./"))
-    normalized = normalized.slice(2);
-  while (normalized.endsWith("/"))
-    normalized = normalized.slice(0, -1);
-  return normalized;
-}
+export { normalizeConfigRoot };
 
 function normalizeRootList(roots: string[], label: string): string[] {
   for (const root of roots)
@@ -73,6 +64,10 @@ export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConf
     input?.uiRoots === undefined ? [...DEFAULT_UI_ROOTS] : [...input.uiRoots],
     "uiRoots",
   );
+  const componentRoots = normalizeRootList(
+    input?.componentRoots === undefined ? [] : [...input.componentRoots],
+    "componentRoots",
+  );
   const installRoots = normalizeRootList(
     input?.installRoots === undefined ? [...DEFAULT_INSTALL_ROOTS] : [...input.installRoots],
     "installRoots",
@@ -87,6 +82,7 @@ export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConf
   const readableRoots = uniqueRoots([
     ...demoRoots,
     ...uiRoots,
+    ...componentRoots,
     ...installRoots,
     IN_APP_COMPONENTS_DIR,
   ]);
@@ -94,6 +90,7 @@ export function resolveSourcesConfig(input?: SourcesConfig): ResolvedSourcesConf
   return {
     demoRoots,
     uiRoots,
+    componentRoots,
     installRoots,
     display,
     specifiers,

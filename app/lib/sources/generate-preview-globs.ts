@@ -5,6 +5,8 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
   const demoLines: string[] = [];
   const uiNestedLines: string[] = [];
   const uiFlatLines: string[] = [];
+  const componentNestedLines: string[] = [];
+  const componentFlatLines: string[] = [];
   const rawVueSpread: string[] = [];
   const vueSpread: string[] = [];
 
@@ -33,12 +35,27 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
     vueSpread.push(`...vueUiNested${index}`, `...vueUiFlat${index}`);
   });
 
+  config.componentRoots.forEach((root, index) => {
+    const prefix = appPathToPreviewGlobKey(root);
+    componentNestedLines.push(
+      `const rawVueComponentNested${index} = import.meta.glob(${JSON.stringify(`${prefix}/*/*.vue`)}, { query: "?raw", import: "default" });`,
+      `const vueComponentNested${index} = import.meta.glob(${JSON.stringify(`${prefix}/*/*.vue`)});`,
+    );
+    componentFlatLines.push(
+      `const rawVueComponentFlat${index} = import.meta.glob(${JSON.stringify(`${prefix}/*.vue`)}, { query: "?raw", import: "default" });`,
+      `const vueComponentFlat${index} = import.meta.glob(${JSON.stringify(`${prefix}/*.vue`)});`,
+    );
+    rawVueSpread.push(`...rawVueComponentNested${index}`, `...rawVueComponentFlat${index}`);
+    vueSpread.push(`...vueComponentNested${index}`, `...vueComponentFlat${index}`);
+  });
+
   const tsPatterns: string[] = [];
-  for (const root of [...config.demoRoots, ...config.uiRoots]) {
+  for (const root of [...config.demoRoots, ...config.uiRoots, ...config.componentRoots]) {
     const prefix = appPathToPreviewGlobKey(root);
     tsPatterns.push(
       JSON.stringify(`${prefix}/**/index.ts`),
       JSON.stringify(`${prefix}/**/variants.ts`),
+      JSON.stringify(`${prefix}/**/types.ts`),
     );
   }
   const tsPatternList = tsPatterns.map(p => p).join(", ");
@@ -49,6 +66,8 @@ export function generatePreviewGlobsModule(config: ResolvedSourcesConfig): strin
 ${demoLines.join("\n")}
 ${uiNestedLines.join("\n")}
 ${uiFlatLines.join("\n")}
+${componentNestedLines.join("\n")}
+${componentFlatLines.join("\n")}
 
 export const previewRawVue = {
   ${rawVueSpread.join(",\n  ")}

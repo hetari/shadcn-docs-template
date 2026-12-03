@@ -10,6 +10,12 @@ function pathSegments(path: string): string[] {
     .filter(part => part.length > 0 && part !== ".");
 }
 
+/**
+ * `import.meta.glob` is written in `app/generated`. A docs app at `apps/docs`
+ * reaches the repo `packages` directory with `../../packages/ui`, which must
+ * become `../../../../packages/ui` in the generated file. Returning that root
+ * unchanged would scan `app/../../packages` from the wrong directory.
+ */
 function posixRelative(from: string, to: string): string {
   const fromParts = pathSegments(from);
   const toParts = pathSegments(to);
@@ -18,6 +24,7 @@ function posixRelative(from: string, to: string): string {
     shared < fromParts.length
     && shared < toParts.length
     && fromParts[shared] === toParts[shared]
+    && fromParts[shared] !== ".."
   ) {
     shared++;
   }
@@ -29,7 +36,5 @@ function posixRelative(from: string, to: string): string {
 }
 
 export function appPathToPreviewGlobKey(appPath: string): string {
-  if (appPath.startsWith("../"))
-    return appPath.replace(BACKSLASH_RE, "/");
   return posixRelative(PREVIEW_GLOBS_MODULE_DIR, appPath).replace(BACKSLASH_RE, "/");
 }

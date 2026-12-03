@@ -655,7 +655,7 @@ function collectPropsFromType(
   return props;
 }
 
-function definedProps(script: string): Record<string, ParsedProp> | null {
+function definedProps(script: string, typeScript = script): Record<string, ParsedProp> | null {
   const stripped = withoutComments(script);
   const defineAt = findDefinePropsIndex(stripped);
   if (defineAt === -1)
@@ -669,7 +669,7 @@ function definedProps(script: string): Record<string, ParsedProp> | null {
   if (!typeArg?.trim())
     return null;
 
-  const props = collectPropsFromType(script, typeArg.trim(), new Set());
+  const props = collectPropsFromType(typeScript, typeArg.trim(), new Set());
   return Object.keys(props).length ? props : null;
 }
 
@@ -1286,14 +1286,16 @@ function expandTypeText(script: string, typeText: string): string {
 export function inferControlsFromSource(
   source: string,
   cvaSource?: string,
+  importedTypes?: string,
 ): FlatControls {
   const { descriptor } = parse(source);
   const script
     = descriptor.scriptSetup?.content
       || descriptor.script?.content
       || "";
+  const typeScript = importedTypes ? `${importedTypes}\n${script}` : script;
 
-  const parsed = definedProps(script);
+  const parsed = definedProps(script, typeScript);
   const typeDefaults = parseTypeDefaults(extractWithDefaultsBlock(script));
   const cvaDefaults = parseCvaDefaultVariants(cvaSource ?? "");
 
@@ -1305,7 +1307,7 @@ export function inferControlsFromSource(
     if (SKIP_PROPS.has(key))
       continue;
 
-    const resolvedType = expandTypeText(script, typeText);
+    const resolvedType = expandTypeText(typeScript, typeText);
     let cvaOptions: Record<string, ControlValue> | undefined;
     const cvaProp = resolvedType.match(CVA_VARIANT_PROP);
     const cvaVariantName = cvaProp ? (cvaProp[1] ?? cvaProp[2]) : undefined;
@@ -1328,5 +1330,14 @@ export function inferControlsFromSource(
 }
 
 export function demoNameToComponentName(name: string): string {
-  return name.replace(DEMO_SUFFIX_RE, "");
+  const stripped = name.replace(DEMO_SUFFIX_RE, "");
+  const slash = stripped.lastIndexOf("/");
+  if (slash === -1)
+    return stripped;
+  const folder = stripped.slice(0, slash);
+  return folder
+    .split("-")
+    .filter(Boolean)
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
 }

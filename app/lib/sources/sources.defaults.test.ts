@@ -58,6 +58,18 @@ describe("sources defaults", () => {
       .toBe("../components/demo/ButtonDemo.vue");
   });
 
+  it("maps a parent monorepo package root onto app/generated", () => {
+    expect(appPathToPreviewGlobKey("../../packages/ui/src/components/ui"))
+      .toBe("../../../../packages/ui/src/components/ui");
+    const source = generatePreviewGlobsModule(resolveSourcesConfig({
+      demoRoots: ["../../packages/registry/src/examples"],
+      uiRoots: ["../../packages/ui/src/components/ui"],
+      componentRoots: ["../../packages/registry/src/components"],
+    }));
+    expect(source).toContain("import.meta.glob(\"../../../../packages/registry/src/examples/**/*.vue\"");
+    expect(source).toContain("\"../../../../packages/registry/src/components/**/types.ts\"");
+  });
+
   it("resolves the default ButtonDemo file on disk", async () => {
     await access(resolve(rootDir, "app/components/demo/ButtonDemo.vue"), constants.R_OK);
   });

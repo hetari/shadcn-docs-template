@@ -90,3 +90,17 @@ function getLines() {
     </Primitive>
   </ScrollArea>
 </template>
+
+<style scoped>
+/*
+  max-h-* is set on this ScrollArea root. The Reka viewport uses height: 100%
+  (size-full), which does not resolve against max-height, so the viewport grows
+  with the code and no scrollbar appears. Height auto plus the root max-height
+  lets short snippets shrink and long ones scroll.
+*/
+:deep([data-reka-scroll-area-viewport]) {
+  height: auto !important;
+  max-height: inherit;
+  min-width: 0;
+}
+</style>

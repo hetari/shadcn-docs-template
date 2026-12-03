@@ -24,6 +24,7 @@ import {
   MIXED_IMPORT_RE,
   NAMED_IMPORT_RE,
   REEXPORT_FROM_RE,
+  RELATIVE_TYPE_IMPORT_FROM_RE,
   TYPE_IMPORT_SEGMENT_RE,
   TYPE_ONLY_IMPORT_LINE_RE,
   VARIANT_IMPORT_RE,
@@ -46,16 +47,30 @@ const rawIndexes = previewRawTs;
 const PREVIEW_DATA_KEY_SEP = "::";
 const UNRESOLVED_COMPONENT_IMPORT = "\0preview-import-unresolved";
 
+function componentFolderName(name: string): string {
+  return name
+    .replace(LUCIDE_PASCAL_SEGMENT_RE, "$1-$2")
+    .toLowerCase();
+}
+
 function findComponentPath(name: string): string | null {
   const keys = new Set(Object.keys(rawComponents));
   const nameL = name.toLowerCase();
-  for (const root of resolvedSourcesConfig.uiRoots) {
-    const nested = appPathToPreviewGlobKey(`${root}/${nameL}/${name}.vue`);
-    if (keys.has(nested))
-      return nested;
-    const flat = appPathToPreviewGlobKey(`${root}/${name}.vue`);
-    if (keys.has(flat))
-      return flat;
+  const folder = componentFolderName(name);
+  const roots = [
+    ...resolvedSourcesConfig.uiRoots,
+    ...resolvedSourcesConfig.componentRoots,
+  ];
+  for (const root of roots) {
+    for (const appPath of [
+      `${root}/${folder}/${name}.vue`,
+      `${root}/${nameL}/${name}.vue`,
+      `${root}/${name}.vue`,
+    ]) {
+      const key = appPathToPreviewGlobKey(appPath);
+      if (keys.has(key))
+        return key;
+    }
   }
   return null;
 }
@@ -476,6 +491,28 @@ async function loadCvaSource(vuePath: string, source: string): Promise<string> {
   return "";
 }
 
+async function loadImportedTypeSources(vuePath: string, source: string): Promise<string> {
+  const { descriptor } = parseSfc(source);
+  const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
+  const chunks: string[] = [];
+
+  for (const match of script.matchAll(RELATIVE_TYPE_IMPORT_FROM_RE)) {
+    const specifier = importModuleSpecifier(match, 1);
+    if (!specifier)
+      continue;
+    const resolved = resolveRelative(vuePath, specifier);
+    const candidates = [resolved, `${resolved}.ts`, `${resolved}/index.ts`];
+    for (const candidate of candidates) {
+      if (!rawIndexes[candidate])
+        continue;
+      chunks.push(await rawIndexes[candidate]!());
+      break;
+    }
+  }
+
+  return chunks.join("\n");
+}
+
 async function loadVueComponent(path: string): Promise<Component | null> {
   const loader = vueComponents[path];
   if (!loader)
@@ -506,8 +543,9 @@ type PreviewModel = {
 async function controlsForVuePath(vuePath: string): Promise<{ controls: FlatControls; path: string | null }> {
   const source = await loadRaw(vuePath);
   const cvaSource = await loadCvaSource(vuePath, source);
+  const importedTypes = source ? await loadImportedTypeSources(vuePath, source) : "";
   return {
-    controls: source ? inferControlsFromSource(source, cvaSource) : {},
+    controls: source ? inferControlsFromSource(source, cvaSource, importedTypes) : {},
     path: vuePath,
   };
 }
@@ -612,9 +650,14 @@ export function usePreviewCustomize(options: {
     if (!options.customize.value || !controls.value)
       return false;
     if (isGroupedControls(controls.value)) {
-      if (previewDynamic.value || !liveComponent.value)
+      const hasGroupKeys = Object.values(controls.value).some(group => Object.keys(group).length > 0);
+      if (!hasGroupKeys)
         return false;
-      return Object.values(controls.value).some(group => Object.keys(group).length > 0);
+      if (previewDynamic.value)
+        return true;
+      if (!liveComponent.value)
+        return false;
+      return hasGroupKeys;
     }
     return Object.keys(controls.value).length > 0;
   });
@@ -797,7 +840,9 @@ export function usePreviewCustomize(options: {
       await takeLeaf(await controlsForComponent(customizeTarget), true);
     }
     else {
-      flat = ownSource ? inferControlsFromSource(ownSource, await loadCvaSource(sourcePath ?? "", ownSource)) : {};
+      const cvaSource = await loadCvaSource(sourcePath ?? "", ownSource);
+      const importedTypes = await loadImportedTypeSources(sourcePath ?? "", ownSource);
+      flat = ownSource ? inferControlsFromSource(ownSource, cvaSource, importedTypes) : {};
       if (stale())
         return { controls: null, leafPath: null };
 
