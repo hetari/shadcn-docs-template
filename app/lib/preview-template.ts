@@ -7,7 +7,7 @@ import type {
 import type { Component, Ref, VNodeChild } from "vue";
 import { ElementTypes, NodeTypes, parse } from "@vue/compiler-dom";
 import { parse as parseSfc } from "@vue/compiler-sfc";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, ref, watch } from "vue";
 
 import { KEBAB_PROP_SEGMENT_RE } from "~/lib/regexp/preview-customize";
 import {
@@ -463,7 +463,18 @@ export function createLivePreview(
   return defineComponent({
     name: "PreviewLiveTree",
     setup() {
-      return () => renderNodes(nodes, registry, classifyControls(controls.value));
+      const renderEpoch = ref(0);
+      watch(
+        controls,
+        () => {
+          renderEpoch.value += 1;
+        },
+        { deep: true },
+      );
+      return () => {
+        void renderEpoch.value;
+        return renderNodes(nodes, registry, classifyControls(controls.value));
+      };
     },
   });
 }

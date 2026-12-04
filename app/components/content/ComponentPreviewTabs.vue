@@ -95,8 +95,13 @@ const stageAlignClass = computed(() => {
     return "items-start";
   return "items-center";
 });
+const previewMaxHeightClass = "max-h-[min(80svh,56rem)]";
 const stageStageClass = computed(() =>
-  cn("max-h-[min(80svh,56rem)] min-h-100", chromeLessOnMobile && "max-sm:min-h-0"),
+  cn(previewMaxHeightClass, "min-h-100", chromeLessOnMobile && "max-sm:min-h-0"),
+);
+const panelShellClass = cn(
+  "relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full md:min-h-0 md:self-stretch",
+  previewMaxHeightClass,
 );
 const stageViewportClass = computed(() => "h-full min-h-0 overscroll-contain");
 const stageContentClass = computed(() =>
@@ -169,12 +174,31 @@ watch(rerunKey, () => {
   nextTick(resetPreviewScroll);
 });
 
-function panelSize(open: boolean) {
+type PanelMotionProps = {
+  width: number | string;
+  autoAlpha: number;
+  overwrite: boolean | string;
+  height?: number;
+  clearProps?: string;
+};
+
+function panelMotionProps(open: boolean): PanelMotionProps {
   const mobile = isMobile.value;
-  return {
+  const props: PanelMotionProps = {
     width: mobile ? "100%" : open ? 250 : 0,
-    height: mobile ? (open ? 250 : 0) : "auto",
+    autoAlpha: open ? 1 : 0,
+    overwrite: true,
   };
+  if (mobile) {
+    props.height = open ? 250 : 0;
+    return props;
+  }
+  if (!open) {
+    props.height = 0;
+    return props;
+  }
+  props.clearProps = "height";
+  return props;
 }
 
 async function positionPanel(animate: boolean) {
@@ -195,16 +219,15 @@ async function positionPanel(animate: boolean) {
   const reduced = reducedMotion.value === "reduce";
 
   motion.add(() => {
-    const size = panelSize(open);
+    const motionProps = panelMotionProps(open);
     if (!animate || reduced) {
       gsap.killTweensOf(panel);
-      gsap.set(panel, { ...size, autoAlpha: open ? 1 : 0, overwrite: true });
+      gsap.set(panel, motionProps);
       return;
     }
 
     gsap.to(panel, {
-      ...size,
-      autoAlpha: open ? 1 : 0,
+      ...motionProps,
       duration: open ? PANEL_OPEN_SECONDS : PANEL_CLOSE_SECONDS,
       ease: panelEaseFor(open),
       overwrite: "auto",
@@ -274,7 +297,7 @@ watch(hasControls, async (visible) => {
   >
     <div
       data-slot="preview"
-      class="relative flex min-w-0 flex-col rounded-lg bg-background md:flex-row"
+      class="relative flex min-w-0 flex-col rounded-lg bg-background md:flex-row md:items-stretch"
     >
       <div
         data-slot="preview-stage"
@@ -334,15 +357,17 @@ watch(hasControls, async (visible) => {
         ref="previewControls"
         data-slot="preview-controls"
         :data-state="controlsOpen ? 'open' : 'closed'"
-        class="relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full"
+        :class="panelShellClass"
         :inert="!controlsOpen"
       >
-        <div class="absolute inset-y-0 left-0 p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-62.5 md:pl-0">
+        <div
+          class="absolute inset-0 left-0 flex h-full min-h-0 flex-col p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-62.5 md:pl-0"
+        >
           <PreviewControlsPanel
             v-if="showPanelBody && controls"
             :panel-id="panelId"
             :controls="controls"
-            :show-copy="hasControls"
+            :show-copy="Boolean(copySource)"
             :source="copySource"
             @change="setControl"
           />
