@@ -51,6 +51,10 @@ const tooltipBarrelTypeShim = fileURLToPath(
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: import.meta.env.DEV },
+
+  devServer: {
+    host: "localhost",
+  },
   typescript: {
     tsConfig: {
       exclude: ["**/*.test.ts", "**/*.spec.ts"],
@@ -168,16 +172,50 @@ export default defineNuxtConfig({
     },
     optimizeDeps: {
       include: [
+        "@lucide/vue",
         "class-variance-authority",
         "clsx",
         "cn",
         "reka-ui",
+        "shiki/langs/astro.mjs",
+        "shiki/langs/bash.mjs",
+        "shiki/langs/html.mjs",
+        "shiki/langs/javascript.mjs",
+        "shiki/langs/js.mjs",
+        "shiki/langs/json.mjs",
+        "shiki/langs/markdown.mjs",
+        "shiki/langs/md.mjs",
+        "shiki/langs/toml.mjs",
+        "shiki/langs/ts.mjs",
+        "shiki/langs/tsx.mjs",
+        "shiki/langs/typescript.mjs",
+        "shiki/langs/vue.mjs",
+        "shiki/langs/yaml.mjs",
+        "shiki/themes/github-dark.mjs",
+        "shiki/themes/github-light-default.mjs",
+        "shiki/themes/min-dark.mjs",
+        "shiki/themes/min-light.mjs",
         "tailwind-merge",
       ],
     },
     plugins: [
       // https://github.com/tailwindlabs/tailwindcss/discussions/19655
       tailwindcss(),
+      // @nuxtjs/mdc adds nested optimizeDeps entries (including `extend`, which it does not depend on).
+      // They cannot resolve from this app, so Vite warns NUXT_B7002 on every dev start.
+      {
+        name: "shadcn-docs:drop-unresolvable-mdc-deps",
+        enforce: "post" as const,
+        config(config: { optimizeDeps?: { include?: string[] } }) {
+          const include = config.optimizeDeps?.include;
+          if (!include?.length)
+            return;
+          for (let index = include.length - 1; index >= 0; index -= 1) {
+            if (include[index]?.includes("@nuxtjs/mdc >"))
+              include.splice(index, 1);
+          }
+        },
+      },
     ],
   },
 
@@ -283,7 +321,21 @@ export default defineNuxtConfig({
         driver: "memory",
       },
     },
+    rollupConfig: {
+      onwarn(warning, rollupWarn) {
+        if (warning.code === "UNUSED_EXTERNAL_IMPORT")
+          return;
+        if (
+          !["CIRCULAR_DEPENDENCY", "EVAL"].includes(warning.code || "")
+          && !warning.message?.includes("Unsupported source map comment")
+        ) {
+          rollupWarn(warning);
+        }
+      },
+    },
     prerender: {
+      crawlLinks: true,
+      routes: ["/"],
       failOnError: true,
       autoSubfolderIndex: false,
     },
@@ -306,7 +358,7 @@ export default defineNuxtConfig({
     inlineErrorRendering: true,
     payloadExtraction: payloadExtractionForNuxtCommand(process.argv),
     ssrStreaming: false,
-    prefetchPreloadTags: true,
+    prefetchPreloadTags: import.meta.env.PROD,
     defaults: {
       navigateTo: {
         noopener: true,

@@ -112,10 +112,9 @@ const previewIs = computed(() => {
 const previewKey = computed(() => (replayOn.value ? `${componentName}:${rerunKey.value}` : componentName));
 const previewProps = computed(() => (customizeOn.value ? boundProps.value : {}));
 
-const toolbarButtonClass = `
-  flex size-8 items-center justify-center rounded-lg bg-accent text-muted-foreground transition-colors outline-none
-  hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50
-`;
+const toolbarButtonClass = cn(
+  "size-8 rounded-lg bg-accent text-muted-foreground hover:bg-accent hover:text-foreground",
+);
 
 const PANEL_OPEN_EASE = "0.23,1,0.32,1";
 const PANEL_CLOSE_EASE = "0.64,0,0.78,0";
@@ -229,11 +228,12 @@ onUnmounted(() => {
   motion?.revert();
 });
 
-watch(controlsOpen, (open) => {
+watch(controlsOpen, async (open) => {
   stopHidePanelBody();
 
   if (open) {
     showPanelBody.value = true;
+    await nextTick();
     void positionPanel(true);
     return;
   }
@@ -294,20 +294,24 @@ watch(hasControls, async (visible) => {
           v-if="showToolbar"
           class="absolute top-3 right-3 z-10 flex items-center gap-2"
         >
-          <button
+          <Button
             v-if="replayOn"
             type="button"
+            variant="ghost"
+            size="icon"
             :class="toolbarButtonClass"
             aria-label="Replay"
             title="Replay"
             @click="replayPreview"
           >
             <RefreshCw class="size-3.5" />
-          </button>
-          <button
+          </Button>
+          <Button
             v-if="showControlsButton"
             type="button"
-            :class="[toolbarButtonClass, controlsOpen && 'text-foreground']"
+            variant="ghost"
+            size="icon"
+            :class="cn(toolbarButtonClass, controlsOpen && 'text-foreground')"
             :aria-expanded="controlsOpen"
             :aria-controls="panelId"
             aria-label="Controls"
@@ -315,7 +319,7 @@ watch(hasControls, async (visible) => {
             @click="toggleControlsPanel()"
           >
             <SlidersHorizontal class="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -333,6 +337,7 @@ watch(hasControls, async (visible) => {
             v-if="showPanelBody && controls"
             :panel-id="panelId"
             :controls="controls"
+            :show-copy="hasControls"
             :source="copySource"
             @change="setControl"
           />

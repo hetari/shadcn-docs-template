@@ -1,6 +1,7 @@
 import type { GrammarState } from "shiki/core";
 import type { MaybeRefOrGetter } from "vue";
 import { computed, shallowRef, toValue, watch } from "vue";
+
 import type { HighlightedToken, Highlighter } from "./highlighter";
 import { loadHighlighter } from "./highlighter";
 
@@ -10,22 +11,26 @@ export function useHighlightedCode(
 ) {
   const highlighter = shallowRef<Highlighter | null>(null);
 
-  watch(() => toValue(language), (lang, _, onCleanup) => {
-    // Highlighting runs in the browser. The server renders the plain lines.
-    if (typeof window === "undefined")
-      return;
+  watch(
+    () => toValue(language),
+    (lang, _, onCleanup) => {
+      // Highlighting runs in the browser. The server renders the plain lines.
+      if (typeof window === "undefined")
+        return;
 
-    let cancelled = false;
-    onCleanup(() => (cancelled = true));
-    highlighter.value = null;
+      let cancelled = false;
+      onCleanup(() => (cancelled = true));
+      highlighter.value = null;
 
-    loadHighlighter(lang)
-      .then((next) => {
-        if (!cancelled)
-          highlighter.value = next;
-      })
-      .catch(() => {});
-  }, { immediate: true });
+      loadHighlighter(lang)
+        .then((next) => {
+          if (!cancelled)
+            highlighter.value = next;
+        })
+        .catch(() => {});
+    },
+    { immediate: true },
+  );
 
   // The complete lines, highlighted. While the code streams, only the new
   // lines are tokenized, starting from the grammar state of the last one.
@@ -51,10 +56,7 @@ export function useHighlightedCode(
     const end = code.lastIndexOf("\n") + 1;
 
     if (end > done.text.length) {
-      const result = current.highlight(
-        code.slice(done.text.length, end - 1),
-        done.state,
-      );
+      const result = current.highlight(code.slice(done.text.length, end - 1), done.state);
 
       done = {
         highlighter: current,

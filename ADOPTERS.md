@@ -10,15 +10,15 @@ The `shadcn-docs-sources` module (`configKey: "sources"`) resolves paths when th
 
 ### Fields
 
-| Field | Standalone default | When you override |
-| ----- | ------------------ | ----------------- |
-| `demoRoots` | `["app/components/demo"]` | **Omit** to keep the default. **Provide** a list to **replace** the default demo root (the in-app demo folder is no longer scanned). **Pass `[]`** to turn demo roots off. |
-| `uiRoots` | `["app/components/ui"]` | Same **omit / replace / empty** rule. |
-| `componentRoots` | `[]` | Optional registry/shared component trees (e.g. `packages/registry/src/components`). Scanned like `uiRoots` for customize prop inference only. Prop types imported from sibling `types.ts` files are included automatically—keep props interfaces in that file when using `defineProps<MyProps>()`. **Omit** for standalone. |
-| `installRoots` | `["app/components/ui"]` | Roots manual install walks. Install-only roots are readable for the source API but are **not** included in preview `?raw` globs. |
-| `display.ui` | `"@/components/ui/"` | Prefix rewrite for UI imports in displayed source (code tab, manual install). **Omit** `display` for defaults. **Pass `display: {}`** to clear both prefixes (no rewrite). Set `ui` to `""` inside a partial `display` to clear only UI. |
-| `display.components` | `"@/components/"` | Prefix rewrite for non-UI app components in displayed source. |
-| `specifiers` | `{ "@/": "app", "~/": "app" }` | Map import prefixes to app-relative directories for **customize** only (first matching prefix wins). **Pass `{}`** to clear all specifier mappings. |
+| Field                | Standalone default             | When you override                                                                                                                                                                                                                                                                                                           |
+| -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `demoRoots`          | `["app/components/demo"]`      | **Omit** to keep the default. **Provide** a list to **replace** the default demo root (the in-app demo folder is no longer scanned). **Pass `[]`** to turn demo roots off.                                                                                                                                                  |
+| `uiRoots`            | `["app/components/ui"]`        | Same **omit / replace / empty** rule.                                                                                                                                                                                                                                                                                       |
+| `componentRoots`     | `[]`                           | Optional registry/shared component trees (e.g. `packages/registry/src/components`). Scanned like `uiRoots` for customize prop inference only. Prop types imported from sibling `types.ts` files are included automatically—keep props interfaces in that file when using `defineProps<MyProps>()`. **Omit** for standalone. |
+| `installRoots`       | `["app/components/ui"]`        | Roots manual install walks. Install-only roots are readable for the source API but are **not** included in preview `?raw` globs.                                                                                                                                                                                            |
+| `display.ui`         | `"@/components/ui/"`           | Prefix rewrite for UI imports in displayed source (code tab, manual install). **Omit** `display` for defaults. **Pass `display: {}`** to clear both prefixes (no rewrite). Set `ui` to `""` inside a partial `display` to clear only UI.                                                                                    |
+| `display.components` | `"@/components/"`              | Prefix rewrite for non-UI app components in displayed source.                                                                                                                                                                                                                                                               |
+| `specifiers`         | `{ "@/": "app", "~/": "app" }` | Map import prefixes to app-relative directories for **customize** only (first matching prefix wins). **Pass `{}`** to clear all specifier mappings.                                                                                                                                                                         |
 
 Paths in `demoRoots`, `uiRoots`, `componentRoots`, `installRoots`, and specifier targets are **relative to the docs app root** (where `nuxt.config.ts` lives). In a monorepo, point them at the real workspace `packages` directory. When the docs app lives at `apps/docs`, that path is `../../packages/ui`, not `packages/ui` and not `../packages/ui`. Do **not** symlink `packages` into the docs app. A second tree makes Vite scan the same files twice, and preview globs then miss registry `types.ts` files, so the customize panel opens empty. `import.meta.glob` is emitted from `app/generated`, so `../../packages/ui` is written as `../../../../packages/ui`. After you change any root, **restart the dev server or rebuild** so the generated module is regenerated.
 
@@ -111,7 +111,7 @@ Once the UI package is registered, **Label**, **Switch**, and **Slider** in the 
 
 ### Docs code blocks and scrolling
 
-Stock `app/components/ui/code-block/CodeBlockContent.vue` matches upstream shadcn-vue (`overflow-auto` on the `<pre>`). Docs previews use `DocsCodeBlockContent.vue` with `DocsScrollArea.vue` (horizontal scroll + viewport classes) so source under component previews scrolls with Reka scrollbars.
+Stock `app/components/ui/code-block/CodeBlockContent.vue` matches upstream shadcn-vue (`overflow-auto` on the `<pre>`). Docs previews use `DocsCodeBlockContent.vue` with `DocsScrollArea.vue` (Reka scrollbars + `scroll-fade-*` on the viewport) so source under component previews scrolls without native scrollbars.
 
 ## Preview customize and `replay`
 

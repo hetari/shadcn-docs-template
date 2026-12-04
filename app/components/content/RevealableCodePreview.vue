@@ -133,10 +133,6 @@ function showCode() {
   margin-top: 0;
 }
 
-/*
-  DocsCodeBlockContent caps height on the DocsScrollArea root. Reka viewports need
-  height auto so max-height on the root produces a scrollport.
-*/
 :deep([data-docs-code] [data-reka-scroll-area-viewport]) {
   height: auto !important;
   max-height: inherit;

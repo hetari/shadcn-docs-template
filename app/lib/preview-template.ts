@@ -1,8 +1,14 @@
-import type { AttributeNode, DirectiveNode, ElementNode, TemplateChildNode } from "@vue/compiler-dom";
+import type {
+  AttributeNode,
+  DirectiveNode,
+  ElementNode,
+  TemplateChildNode,
+} from "@vue/compiler-dom";
 import type { Component, Ref, VNodeChild } from "vue";
 import { ElementTypes, NodeTypes, parse } from "@vue/compiler-dom";
 import { parse as parseSfc } from "@vue/compiler-sfc";
 import { defineComponent, h } from "vue";
+
 import { KEBAB_PROP_SEGMENT_RE } from "~/lib/regexp/preview-customize";
 import {
   BINDING_LITERAL_RE,
@@ -17,7 +23,13 @@ import {
   V_PRE_BOUNDARY_RE,
   WHITESPACE_ONLY_RE,
 } from "~/lib/regexp/preview-template";
-import type { ControlValue, FlatControls, GroupedControls, PreviewControls } from "./preview-controls";
+
+import type {
+  ControlValue,
+  FlatControls,
+  GroupedControls,
+  PreviewControls,
+} from "./preview-controls";
 import { controlsToProps, isGroupedControls, PREVIEW_SLOT_TEXT_KEY } from "./preview-controls";
 
 type ClassifiedControls = {
@@ -100,7 +112,7 @@ function literalValue(content: string): ControlValue | undefined {
   if (raw === "true" || raw === "false")
     return raw === "true";
   if (NUMBER_LITERAL_RE.test(raw))
-    return Number(raw);
+    return Number(raw.replaceAll("_", ""));
   return decodeQuotedLiteral(raw.slice(1, -1));
 }
 
@@ -241,7 +253,10 @@ function vPreOpeningAttrs(element: ElementNode, templateSource: string): string[
   return attrs;
 }
 
-function readProps(element: ElementNode): { attrs: Record<string, ControlValue>; dynamic: boolean } {
+function readProps(element: ElementNode): {
+  attrs: Record<string, ControlValue>;
+  dynamic: boolean;
+} {
   const attrs: Record<string, ControlValue> = {};
   let dynamic = false;
   const nativeElement = element.tagType === ElementTypes.ELEMENT;
@@ -421,9 +436,7 @@ export function collectPreviewTemplate(source: string): PreviewTemplate {
         kind: "element",
         tag: element.tag,
         attrs: elementAttrs,
-        ...(vPre
-          ? { vPre: true, vPreAttrLiterals: vPreOpeningAttrs(element, template) }
-          : {}),
+        ...(vPre ? { vPre: true, vPreAttrLiterals: vPreOpeningAttrs(element, template) } : {}),
         children: walk(
           element.children,
           preserveWhitespace || WHITESPACE_PRESERVING_TAGS.has(element.tag) || vPre,
@@ -502,10 +515,7 @@ function renderNode(
   });
 }
 
-export function seedGroupText(
-  controls: FlatControls,
-  text: string | null,
-): FlatControls {
+export function seedGroupText(controls: FlatControls, text: string | null): FlatControls {
   if (text === null)
     return controls;
   return {
@@ -524,9 +534,7 @@ function escapeText(value: string): string {
 }
 
 function literalTemplateTextCollapsesWhitespace(text: string): boolean {
-  return text !== text.trim()
-    || DOUBLE_SPACE_RE.test(text)
-    || INTERNAL_WHITESPACE_RE.test(text);
+  return text !== text.trim() || DOUBLE_SPACE_RE.test(text) || INTERNAL_WHITESPACE_RE.test(text);
 }
 
 function vueMustacheStringLiteral(text: string): string {
@@ -571,8 +579,7 @@ function mergeLiveAttrs(
       continue;
     merged[key] = value;
   }
-  for (const { key, value } of byCanonical.values())
-    merged[key] = value;
+  for (const { key, value } of byCanonical.values()) merged[key] = value;
   return merged;
 }
 
@@ -637,9 +644,10 @@ function formatNodeInline(
     return escapeText(node.text);
 
   if (node.kind === "element") {
-    const attrs = node.vPre && node.vPreAttrLiterals
-      ? node.vPreAttrLiterals
-      : Object.entries(node.attrs).map(([key, value]) => attrLiteral(key, value));
+    const attrs
+      = node.vPre && node.vPreAttrLiterals
+        ? node.vPreAttrLiterals
+        : Object.entries(node.attrs).map(([key, value]) => attrLiteral(key, value));
     const open = `<${node.tag}${attrs.length ? ` ${attrs.join(" ")}` : ""}`;
     if (!node.children.length)
       return `${open} />`;
@@ -650,27 +658,35 @@ function formatNodeInline(
       return `${open}>${inner}</${node.tag}>`;
     }
     let inner: string;
-    if (hasMixedTextAndElements(node.children))
+    if (hasMixedTextAndElements(node.children)) {
       inner = formatMixedChildren(node.children, controls, fallback);
-    else if (node.children.every(child => child.kind === "text"))
-      inner = node.children.map(child => (child.kind === "text" ? escapeText(child.text) : "")).join("");
-    else
+    }
+    else if (node.children.every(child => child.kind === "text")) {
+      inner = node.children
+        .map(child => (child.kind === "text" ? escapeText(child.text) : ""))
+        .join("");
+    }
+    else {
       inner = formatChildren(node.children, controls, 1, fallback);
+    }
     return `${open}>${inner}</${node.tag}>`;
   }
 
-  const attrs = Object.entries(liveProps(node, controls)).map(([key, value]) => attrLiteral(key, value));
+  const attrs = Object.entries(liveProps(node, controls)).map(([key, value]) =>
+    attrLiteral(key, value),
+  );
   const text = liveText(node, controls, fallback);
   const childNodes = text === null ? node.children : [];
   const open = `<${node.name}${attrs.length ? ` ${attrs.join(" ")}` : ""}`;
   if (text === null && !childNodes.length)
     return `${open} />`;
 
-  const inner = text !== null
-    ? formatSlotCopyText(text)
-    : hasMixedTextAndElements(childNodes)
-      ? formatMixedChildren(childNodes, controls, fallback)
-      : formatChildren(childNodes, controls, 1);
+  const inner
+    = text !== null
+      ? formatSlotCopyText(text)
+      : hasMixedTextAndElements(childNodes)
+        ? formatMixedChildren(childNodes, controls, fallback)
+        : formatChildren(childNodes, controls, 1);
   return `${open}>${inner}</${node.name}>`;
 }
 
@@ -751,9 +767,10 @@ function formatNode(
     return `${pad}${escapeText(node.text)}`;
 
   if (node.kind === "element") {
-    const attrs = node.vPre && node.vPreAttrLiterals
-      ? node.vPreAttrLiterals
-      : Object.entries(node.attrs).map(([key, value]) => attrLiteral(key, value));
+    const attrs
+      = node.vPre && node.vPreAttrLiterals
+        ? node.vPreAttrLiterals
+        : Object.entries(node.attrs).map(([key, value]) => attrLiteral(key, value));
     const open = `${pad}<${node.tag}${attrs.length ? ` ${attrs.join(" ")}` : ""}`;
     if (!node.children.length)
       return `${open} />`;
@@ -764,15 +781,23 @@ function formatNode(
       return `${open}>${inner}</${node.tag}>`;
     }
     let inner: string;
-    if (node.children.every(child => child.kind === "text"))
-      inner = node.children.map(child => (child.kind === "text" ? escapeText(child.text) : "")).join("");
-    else
+    if (node.children.every(child => child.kind === "text")) {
+      inner = node.children
+        .map(child => (child.kind === "text" ? escapeText(child.text) : ""))
+        .join("");
+    }
+    else {
       inner = formatChildren(node.children, controls, indent + 1, fallback, preserveWhitespace);
+    }
     const multiline = inner.includes("\n");
-    return multiline ? `${open}>\n${inner}\n${pad}</${node.tag}>` : `${open}>${inner}</${node.tag}>`;
+    return multiline
+      ? `${open}>\n${inner}\n${pad}</${node.tag}>`
+      : `${open}>${inner}</${node.tag}>`;
   }
 
-  const attrs = Object.entries(liveProps(node, controls)).map(([key, value]) => attrLiteral(key, value));
+  const attrs = Object.entries(liveProps(node, controls)).map(([key, value]) =>
+    attrLiteral(key, value),
+  );
   const text = liveText(node, controls, fallback);
   const children = text === null ? node.children : [];
   const open = `${pad}<${node.name}${attrs.length ? ` ${attrs.join(" ")}` : ""}`;
@@ -784,9 +809,29 @@ function formatNode(
 
   const inner = formatChildren(children, controls, indent + 1, fallback);
   const mixed = hasMixedTextAndElements(children);
-  return mixed
-    ? `${open}>${inner}</${node.name}>`
-    : `${open}>\n${inner}\n${pad}</${node.name}>`;
+  return mixed ? `${open}>${inner}</${node.name}>` : `${open}>\n${inner}\n${pad}</${node.name}>`;
+}
+
+/** Whether the customize panel can build a copyable snippet for the current state. */
+export function canFormatPreviewCopy(options: {
+  controls: PreviewControls | null;
+  nodes: LiveNode[] | null;
+  hasLiveComponent: boolean;
+  previewDynamic: boolean;
+  copyTag: string;
+}): boolean {
+  if (!options.controls)
+    return false;
+
+  if (isGroupedControls(options.controls)) {
+    if (options.hasLiveComponent)
+      return true;
+    return Boolean(options.nodes?.length);
+  }
+
+  if (options.previewDynamic && !options.copyTag)
+    return false;
+  return true;
 }
 
 /** Template snippet using the current customize values. */
@@ -808,12 +853,17 @@ export function formatPreviewSource(options: {
   if (!options.tag || classified.grouped)
     return "";
 
-  return `${formatNode({
-    kind: "component",
-    label: options.tag,
-    name: options.tag,
-    attrs: {},
-    children: [],
-    text: options.slot ?? null,
-  }, classified, 0, options.slot ?? null)}\n`;
+  return `${formatNode(
+    {
+      kind: "component",
+      label: options.tag,
+      name: options.tag,
+      attrs: {},
+      children: [],
+      text: options.slot ?? null,
+    },
+    classified,
+    0,
+    options.slot ?? null,
+  )}\n`;
 }

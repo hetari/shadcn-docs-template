@@ -1,4 +1,5 @@
 import { isAbsolute, normalize, relative, resolve } from "node:path";
+
 import { PATH_SEGMENT_RE } from "~/lib/regexp/path";
 
 export function hasParentSegment(path: string): boolean {
@@ -16,7 +17,10 @@ export function assertAppRelativePath(path: string): void {
 }
 
 export class SourcePathError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
     super(message);
     this.name = "SourcePathError";
   }
@@ -30,7 +34,11 @@ export function isPathContainedInRoot(target: string, root: string): boolean {
   return !rel.startsWith("..") && !isAbsolute(rel);
 }
 
-export function resolveInsideRoots(appPath: string, roots: readonly string[], rootDir: string): string | null {
+export function resolveInsideRoots(
+  appPath: string,
+  roots: readonly string[],
+  rootDir: string,
+): string | null {
   if (typeof appPath !== "string" || appPath.length === 0 || isAbsolute(appPath))
     return null;
   const absoluteTarget = normalize(resolve(rootDir, appPath));
@@ -54,16 +62,18 @@ export async function resolveRealPathInsideRoots(
   if (!absolute)
     return null;
   const real = await realpath(absolute);
-  for (const root of roots) {
-    const absoluteRoot = resolve(rootDir, root);
-    let rootReal: string;
-    try {
-      rootReal = await realpath(absoluteRoot);
-    }
-    catch {
-      continue;
-    }
-    if (isPathContainedInRoot(real, rootReal))
+  const rootReals = await Promise.all(
+    roots.map(async (root) => {
+      try {
+        return await realpath(resolve(rootDir, root));
+      }
+      catch {
+        return null;
+      }
+    }),
+  );
+  for (const rootReal of rootReals) {
+    if (rootReal && isPathContainedInRoot(real, rootReal))
       return absolute;
   }
   return null;

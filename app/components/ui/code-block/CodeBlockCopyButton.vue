@@ -9,16 +9,21 @@ import { Button } from "@/components/ui/button";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<PrimitiveProps & {
-  value: string;
-  variant?: ButtonVariants["variant"];
-  size?: ButtonVariants["size"];
-  class?: HTMLAttributes["class"];
-}>(), {
-  as: "button",
-  variant: "ghost",
-  size: "icon-xs",
-});
+const props = withDefaults(
+  defineProps<
+    PrimitiveProps & {
+      value: string;
+      variant?: ButtonVariants["variant"];
+      size?: ButtonVariants["size"];
+      class?: HTMLAttributes["class"];
+    }
+  >(),
+  {
+    as: "button",
+    variant: "ghost",
+    size: "icon-xs",
+  },
+);
 
 const { copy, copied } = useClipboard({ copiedDuring: 2000, legacy: true });
 </script>

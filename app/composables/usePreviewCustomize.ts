@@ -1,19 +1,37 @@
 import type { Component } from "vue";
 import { parse as parseSfc } from "@vue/compiler-sfc";
 import { useToggle } from "@vueuse/core";
-import type { ControlValue, FlatControls, GroupedControls, PreviewControls } from "~/lib/preview-controls";
+
+import type {
+  ControlValue,
+  FlatControls,
+  GroupedControls,
+  PreviewControls,
+} from "~/lib/preview-controls";
 import type { LiveNode } from "~/lib/preview-template";
-import { previewRawTs, previewRawVue, previewVueLoaders, resolvedSourcesConfig } from "~/generated/preview-globs";
+import {
+  previewRawTs,
+  previewRawVue,
+  previewVueLoaders,
+  resolvedSourcesConfig,
+} from "~/generated/preview-globs";
 import {
   controlsToProps,
   demoNameToComponentName,
   inferControlsFromSource,
   isGroupedControls,
   isPreviewControl,
+  literalPropDefaults,
   PREVIEW_SLOT_TEXT_KEY,
   withControlValues,
 } from "~/lib/preview-controls";
-import { collectPreviewTemplate, createLivePreview, formatPreviewSource, seedGroupText } from "~/lib/preview-template";
+import {
+  canFormatPreviewCopy,
+  collectPreviewTemplate,
+  createLivePreview,
+  formatPreviewSource,
+  seedGroupText,
+} from "~/lib/preview-template";
 import {
   DEFAULT_IMPORT_RE,
   EXPORT_STAR_FROM_RE,
@@ -48,29 +66,37 @@ const PREVIEW_DATA_KEY_SEP = "::";
 const UNRESOLVED_COMPONENT_IMPORT = "\0preview-import-unresolved";
 
 function componentFolderName(name: string): string {
-  return name
-    .replace(LUCIDE_PASCAL_SEGMENT_RE, "$1-$2")
-    .toLowerCase();
+  return name.replace(LUCIDE_PASCAL_SEGMENT_RE, "$1-$2").toLowerCase();
 }
 
 function findComponentPath(name: string): string | null {
-  const keys = new Set(Object.keys(rawComponents));
+  const keys = Object.keys(rawComponents);
+  const keySet = new Set(keys);
   const nameL = name.toLowerCase();
   const folder = componentFolderName(name);
-  const roots = [
-    ...resolvedSourcesConfig.uiRoots,
-    ...resolvedSourcesConfig.componentRoots,
-  ];
+  const roots = [...resolvedSourcesConfig.uiRoots, ...resolvedSourcesConfig.componentRoots];
   for (const root of roots) {
     for (const appPath of [
       `${root}/${folder}/${name}.vue`,
       `${root}/${nameL}/${name}.vue`,
+      `${root}/${folder}/index.vue`,
       `${root}/${name}.vue`,
     ]) {
       const key = appPathToPreviewGlobKey(appPath);
-      if (keys.has(key))
+      if (keySet.has(key))
         return key;
     }
+  }
+
+  // `GitHubStars` kebab-cases to `git-hub-stars`, but the file lives in `github-stars/`.
+  const suffix = `/${name}.vue`;
+  for (const root of roots) {
+    const prefix = `${appPathToPreviewGlobKey(root)}/`;
+    const matches = keys.filter(key => key.startsWith(prefix) && key.endsWith(suffix));
+    if (matches.length === 1)
+      return matches[0] ?? null;
+    if (matches.length > 1)
+      return matches.sort((a, b) => a.length - b.length)[0] ?? null;
   }
   return null;
 }
@@ -121,6 +147,184 @@ function barrelIndexKey(modulePath: string): string | null {
     : [`${modulePath}/index.ts`, `${modulePath}.ts`];
 
   return keys.find(key => rawIndexes[key]) ?? null;
+}
+
+async function resolveNamedExportSegment(
+  indexPath: string,
+  exportedName: string,
+  bindings: Map<string, { specifier: string; imported?: string }>,
+  seen: Set<string>,
+  segments: string[],
+  segmentIndex: number,
+): Promise<string | null> {
+  const segment = segments[segmentIndex];
+  if (!segment)
+    return null;
+  if (TYPE_IMPORT_SEGMENT_RE.test(segment)) {
+    return resolveNamedExportSegment(
+      indexPath,
+      exportedName,
+      bindings,
+      seen,
+      segments,
+      segmentIndex + 1,
+    );
+  }
+
+  const part = IMPORT_AS_RE.exec(segment.trim());
+  const original = part?.[1];
+  if (!original) {
+    return resolveNamedExportSegment(
+      indexPath,
+      exportedName,
+      bindings,
+      seen,
+      segments,
+      segmentIndex + 1,
+    );
+  }
+
+  const exportLocal = part[2] ?? original;
+  if (exportLocal !== exportedName) {
+    return resolveNamedExportSegment(
+      indexPath,
+      exportedName,
+      bindings,
+      seen,
+      segments,
+      segmentIndex + 1,
+    );
+  }
+
+  const binding = bindings.get(original);
+  if (!binding)
+    return null;
+
+  const resolved = await explicitComponentPath(
+    indexPath,
+    binding.specifier,
+    binding.imported,
+    seen,
+  );
+  if (resolved)
+    return resolved;
+
+  const target = modulePathFromSpecifier(indexPath, binding.specifier);
+  if (target && binding.imported)
+    return resolveExportBinding(target, binding.imported, seen);
+  return null;
+}
+
+async function resolveLocalExportClauses(
+  indexPath: string,
+  exportedName: string,
+  bindings: Map<string, { specifier: string; imported?: string }>,
+  seen: Set<string>,
+  clauses: RegExpMatchArray[],
+  clauseIndex: number,
+): Promise<string | null> {
+  const match = clauses[clauseIndex];
+  if (!match)
+    return null;
+  const clause = match[1];
+  if (!clause) {
+    return resolveLocalExportClauses(
+      indexPath,
+      exportedName,
+      bindings,
+      seen,
+      clauses,
+      clauseIndex + 1,
+    );
+  }
+
+  const resolved = await resolveNamedExportSegment(
+    indexPath,
+    exportedName,
+    bindings,
+    seen,
+    clause.split(","),
+    0,
+  );
+  if (resolved)
+    return resolved;
+
+  return resolveLocalExportClauses(
+    indexPath,
+    exportedName,
+    bindings,
+    seen,
+    clauses,
+    clauseIndex + 1,
+  );
+}
+
+async function resolveReexportClauses(
+  indexPath: string,
+  exportedName: string,
+  seen: Set<string>,
+  matches: RegExpMatchArray[],
+  matchIndex: number,
+): Promise<string | null> {
+  const match = matches[matchIndex];
+  if (!match)
+    return null;
+  const clause = match[1];
+  const fromSpecifier = importModuleSpecifier(match, 2);
+  if (!clause || !fromSpecifier) {
+    return resolveReexportClauses(indexPath, exportedName, seen, matches, matchIndex + 1);
+  }
+
+  for (const segment of clause.split(",")) {
+    if (TYPE_IMPORT_SEGMENT_RE.test(segment))
+      continue;
+    const part = IMPORT_AS_RE.exec(segment.trim());
+    const original = part?.[1];
+    if (!original)
+      continue;
+    const exportLocal = part[2] ?? original;
+    if (exportLocal !== exportedName)
+      continue;
+
+    const target = modulePathFromSpecifier(indexPath, fromSpecifier);
+    if (!target)
+      return null;
+
+    const vueFile = rawVueFile(target);
+    if (vueFile)
+      return vueFile;
+
+    const resolved = await resolveExportBinding(target, original, seen);
+    if (resolved)
+      return resolved;
+  }
+
+  return resolveReexportClauses(indexPath, exportedName, seen, matches, matchIndex + 1);
+}
+
+async function resolveExportStarMatches(
+  matches: RegExpMatchArray[],
+  matchIndex: number,
+  indexPath: string,
+  exportedName: string,
+  seen: Set<string>,
+): Promise<string | null> {
+  const match = matches[matchIndex];
+  if (!match)
+    return null;
+  const fromSpecifier = match[1];
+  if (!fromSpecifier)
+    return resolveExportStarMatches(matches, matchIndex + 1, indexPath, exportedName, seen);
+  const target = modulePathFromSpecifier(indexPath, fromSpecifier);
+  if (!target)
+    return resolveExportStarMatches(matches, matchIndex + 1, indexPath, exportedName, seen);
+  const vueFile = rawVueFile(target);
+  if (vueFile)
+    return vueFile;
+  const resolved = await resolveExportBinding(target, exportedName, seen);
+  if (resolved)
+    return resolved;
+  return resolveExportStarMatches(matches, matchIndex + 1, indexPath, exportedName, seen);
 }
 
 async function resolveLocalExportBinding(
@@ -185,44 +389,21 @@ async function resolveLocalExportBinding(
     }
   }
 
-  for (const match of source.matchAll(LOCAL_EXPORT_RE)) {
-    const clause = match[1];
-    if (!clause)
-      continue;
-    for (const segment of clause.split(",")) {
-      if (TYPE_IMPORT_SEGMENT_RE.test(segment))
-        continue;
-      const part = IMPORT_AS_RE.exec(segment.trim());
-      const original = part?.[1];
-      if (!original)
-        continue;
-      const local = part[2] ?? original;
-      if (local !== exportedName)
-        continue;
-
-      const binding = bindings.get(original);
-      if (!binding)
-        return null;
-
-      const resolved = await explicitComponentPath(
-        indexPath,
-        binding.specifier,
-        binding.imported,
-        seen,
-      );
-      if (resolved)
-        return resolved;
-
-      const target = modulePathFromSpecifier(indexPath, binding.specifier);
-      if (target && binding.imported)
-        return resolveExportBinding(target, binding.imported, seen);
-    }
-  }
-
-  return null;
+  return resolveLocalExportClauses(
+    indexPath,
+    exportedName,
+    bindings,
+    seen,
+    [...source.matchAll(LOCAL_EXPORT_RE)],
+    0,
+  );
 }
 
-async function resolveExportBinding(modulePath: string, exportedName: string, seen: Set<string>): Promise<string | null> {
+async function resolveExportBinding(
+  modulePath: string,
+  exportedName: string,
+  seen: Set<string>,
+): Promise<string | null> {
   const indexPath = barrelIndexKey(modulePath);
   if (!indexPath)
     return null;
@@ -241,52 +422,23 @@ async function resolveExportBinding(modulePath: string, exportedName: string, se
   if (local)
     return local;
 
-  const reexports = [...source.matchAll(REEXPORT_FROM_RE)];
-  for (const match of reexports) {
-    const clause = match[1];
-    const fromSpecifier = importModuleSpecifier(match, 2);
-    if (!clause || !fromSpecifier)
-      continue;
+  const reexportResolved = await resolveReexportClauses(
+    indexPath,
+    exportedName,
+    seen,
+    [...source.matchAll(REEXPORT_FROM_RE)],
+    0,
+  );
+  if (reexportResolved)
+    return reexportResolved;
 
-    for (const segment of clause.split(",")) {
-      if (TYPE_IMPORT_SEGMENT_RE.test(segment))
-        continue;
-      const part = IMPORT_AS_RE.exec(segment.trim());
-      const original = part?.[1];
-      if (!original)
-        continue;
-      const local = part[2] ?? original;
-      if (local !== exportedName)
-        continue;
-
-      const target = modulePathFromSpecifier(indexPath, fromSpecifier);
-      if (!target)
-        return null;
-
-      const vueFile = rawVueFile(target);
-      if (vueFile)
-        return vueFile;
-
-      return resolveExportBinding(target, original, seen);
-    }
-  }
-
-  for (const match of source.matchAll(EXPORT_STAR_FROM_RE)) {
-    const fromSpecifier = match[1];
-    if (!fromSpecifier)
-      continue;
-    const target = modulePathFromSpecifier(indexPath, fromSpecifier);
-    if (!target)
-      continue;
-    const vueFile = rawVueFile(target);
-    if (vueFile)
-      return vueFile;
-    const resolved = await resolveExportBinding(target, exportedName, seen);
-    if (resolved)
-      return resolved;
-  }
-
-  return null;
+  return resolveExportStarMatches(
+    [...source.matchAll(EXPORT_STAR_FROM_RE)],
+    0,
+    indexPath,
+    exportedName,
+    seen,
+  );
 }
 
 async function explicitComponentPath(
@@ -320,7 +472,9 @@ function importedComponentPath(importMap: Map<string, string>, tag: string): str
   if (pascal === tag)
     return undefined;
 
-  return importMap.get(pascal) ?? importMap.get(`${pascal.charAt(0).toLowerCase()}${pascal.slice(1)}`);
+  return (
+    importMap.get(pascal) ?? importMap.get(`${pascal.charAt(0).toLowerCase()}${pascal.slice(1)}`)
+  );
 }
 
 function typeOnlyImportLine(script: string, index: number): boolean {
@@ -397,19 +551,21 @@ async function bindNamedImports(
   specifier: string,
   named: string,
 ): Promise<void> {
-  for (const segment of named.split(",")) {
-    if (TYPE_IMPORT_SEGMENT_RE.test(segment))
-      continue;
-    const part = IMPORT_AS_RE.exec(segment.trim());
-    if (!part)
-      continue;
-    const imported = part[1];
-    if (!imported)
-      continue;
-    const local = part[2] ?? imported;
-    const resolved = await explicitComponentPath(fromFile, specifier, imported);
-    map.set(local, resolved ?? UNRESOLVED_COMPONENT_IMPORT);
-  }
+  await Promise.all(
+    named.split(",").map(async (segment) => {
+      if (TYPE_IMPORT_SEGMENT_RE.test(segment))
+        return;
+      const part = IMPORT_AS_RE.exec(segment.trim());
+      if (!part)
+        return;
+      const imported = part[1];
+      if (!imported)
+        return;
+      const local = part[2] ?? imported;
+      const resolved = await explicitComponentPath(fromFile, specifier, imported);
+      map.set(local, resolved ?? UNRESOLVED_COMPONENT_IMPORT);
+    }),
+  );
 }
 
 async function buildTagImportMap(source: string, fromFile: string): Promise<Map<string, string>> {
@@ -418,43 +574,49 @@ async function buildTagImportMap(source: string, fromFile: string): Promise<Map<
   const map = new Map<string, string>();
   const consumed = new Set<number>();
 
-  for (const match of script.matchAll(MIXED_IMPORT_RE)) {
-    const index = match.index ?? 0;
-    if (typeOnlyImportLine(script, index))
-      continue;
-    const localDefault = match[1];
-    const named = match[2];
-    const specifier = importModuleSpecifier(match, 3);
-    if (!localDefault || !named || !specifier)
-      continue;
-    consumed.add(index);
-    const resolvedDefault = await explicitComponentPath(fromFile, specifier, "default");
-    map.set(localDefault, resolvedDefault ?? UNRESOLVED_COMPONENT_IMPORT);
-    await bindNamedImports(map, fromFile, specifier, named);
-  }
+  await Promise.all(
+    Array.from(script.matchAll(MIXED_IMPORT_RE), async (match) => {
+      const index = match.index ?? 0;
+      if (typeOnlyImportLine(script, index))
+        return;
+      const localDefault = match[1];
+      const named = match[2];
+      const specifier = importModuleSpecifier(match, 3);
+      if (!localDefault || !named || !specifier)
+        return;
+      consumed.add(index);
+      const resolvedDefault = await explicitComponentPath(fromFile, specifier, "default");
+      map.set(localDefault, resolvedDefault ?? UNRESOLVED_COMPONENT_IMPORT);
+      await bindNamedImports(map, fromFile, specifier, named);
+    }),
+  );
 
-  for (const match of script.matchAll(DEFAULT_IMPORT_RE)) {
-    const index = match.index ?? 0;
-    if (consumed.has(index) || typeOnlyImportLine(script, index))
-      continue;
-    const local = match[1];
-    const specifier = importModuleSpecifier(match, 2);
-    if (!local || !specifier)
-      continue;
-    const resolved = await explicitComponentPath(fromFile, specifier, "default");
-    map.set(local, resolved ?? UNRESOLVED_COMPONENT_IMPORT);
-  }
+  await Promise.all(
+    Array.from(script.matchAll(DEFAULT_IMPORT_RE), async (match) => {
+      const index = match.index ?? 0;
+      if (consumed.has(index) || typeOnlyImportLine(script, index))
+        return;
+      const local = match[1];
+      const specifier = importModuleSpecifier(match, 2);
+      if (!local || !specifier)
+        return;
+      const resolved = await explicitComponentPath(fromFile, specifier, "default");
+      map.set(local, resolved ?? UNRESOLVED_COMPONENT_IMPORT);
+    }),
+  );
 
-  for (const match of script.matchAll(NAMED_IMPORT_RE)) {
-    const index = match.index ?? 0;
-    if (consumed.has(index) || typeOnlyImportLine(script, index))
-      continue;
-    const named = match[1];
-    const specifier = importModuleSpecifier(match, 2);
-    if (!named || !specifier)
-      continue;
-    await bindNamedImports(map, fromFile, specifier, named);
-  }
+  await Promise.all(
+    Array.from(script.matchAll(NAMED_IMPORT_RE), async (match) => {
+      const index = match.index ?? 0;
+      if (consumed.has(index) || typeOnlyImportLine(script, index))
+        return;
+      const named = match[1];
+      const specifier = importModuleSpecifier(match, 2);
+      if (!named || !specifier)
+        return;
+      await bindNamedImports(map, fromFile, specifier, named);
+    }),
+  );
 
   return map;
 }
@@ -478,10 +640,9 @@ async function loadCvaSource(vuePath: string, source: string): Promise<string> {
   if (specifier?.startsWith(".")) {
     const resolved = resolveRelative(vuePath, specifier);
     const candidates = [resolved, `${resolved}.ts`, `${resolved}/index.ts`];
-    for (const candidate of candidates) {
-      if (rawIndexes[candidate])
-        return await rawIndexes[candidate]!();
-    }
+    const hit = candidates.find(candidate => rawIndexes[candidate]);
+    if (hit)
+      return await rawIndexes[hit]!();
   }
 
   const sibling = vuePath.replace(VUE_FILE_TO_INDEX_RE, "/index.ts");
@@ -496,19 +657,18 @@ async function loadImportedTypeSources(vuePath: string, source: string): Promise
   const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
   const chunks: string[] = [];
 
-  for (const match of script.matchAll(RELATIVE_TYPE_IMPORT_FROM_RE)) {
-    const specifier = importModuleSpecifier(match, 1);
-    if (!specifier)
-      continue;
-    const resolved = resolveRelative(vuePath, specifier);
-    const candidates = [resolved, `${resolved}.ts`, `${resolved}/index.ts`];
-    for (const candidate of candidates) {
-      if (!rawIndexes[candidate])
-        continue;
-      chunks.push(await rawIndexes[candidate]!());
-      break;
-    }
-  }
+  const typeChunks = await Promise.all(
+    Array.from(script.matchAll(RELATIVE_TYPE_IMPORT_FROM_RE), async (match) => {
+      const specifier = importModuleSpecifier(match, 1);
+      if (!specifier)
+        return "";
+      const resolved = resolveRelative(vuePath, specifier);
+      const candidates = [resolved, `${resolved}.ts`, `${resolved}/index.ts`];
+      const hit = candidates.find(candidate => rawIndexes[candidate]);
+      return hit ? await rawIndexes[hit]!() : "";
+    }),
+  );
+  chunks.push(...typeChunks.filter(Boolean));
 
   return chunks.join("\n");
 }
@@ -540,7 +700,9 @@ type PreviewModel = {
   localImportNames: string[];
 };
 
-async function controlsForVuePath(vuePath: string): Promise<{ controls: FlatControls; path: string | null }> {
+async function controlsForVuePath(
+  vuePath: string,
+): Promise<{ controls: FlatControls; path: string | null }> {
   const source = await loadRaw(vuePath);
   const cvaSource = await loadCvaSource(vuePath, source);
   const importedTypes = source ? await loadImportedTypeSources(vuePath, source) : "";
@@ -550,7 +712,9 @@ async function controlsForVuePath(vuePath: string): Promise<{ controls: FlatCont
   };
 }
 
-async function controlsForComponent(name: string): Promise<{ controls: FlatControls; path: string | null }> {
+async function controlsForComponent(
+  name: string,
+): Promise<{ controls: FlatControls; path: string | null }> {
   const vuePath = findComponentPath(name);
   if (!vuePath)
     return { controls: {}, path: null };
@@ -561,7 +725,10 @@ function normalizePropName(name: string): string {
   return name.replace(KEBAB_PROP_SEGMENT_RE, (_, char) => char.toUpperCase());
 }
 
-function staticValues(attrs: Record<string, ControlValue>, controls: FlatControls): Record<string, ControlValue> {
+function staticValues(
+  attrs: Record<string, ControlValue>,
+  controls: FlatControls,
+): Record<string, ControlValue> {
   const values: Record<string, ControlValue> = {};
   for (const [key, value] of Object.entries(attrs)) {
     const prop = normalizePropName(key);
@@ -571,8 +738,7 @@ function staticValues(attrs: Record<string, ControlValue>, controls: FlatControl
 
     if (typeof control.value === "boolean" && (value === "" || value === true || value === key))
       values[prop] = true;
-    else
-      values[prop] = value;
+    else values[prop] = value;
   }
   return values;
 }
@@ -625,22 +791,28 @@ export function usePreviewCustomize(options: {
     ].join(PREVIEW_DATA_KEY_SEP);
   }
 
-  const modelState = useAsyncData(() => previewDataKey(), () => {
-    if (!options.customize.value)
-      return Promise.resolve(null);
-    return buildPreviewModel().catch(() => null);
-  }, {
-    // buildPreviewModel is not SSR-safe; client-only fetch avoids caching null in the payload.
-    server: false,
-  });
+  const modelState = useAsyncData(
+    () => previewDataKey(),
+    () => {
+      if (!options.customize.value)
+        return Promise.resolve(null);
+      return buildPreviewModel().catch(() => null);
+    },
+    {
+      // buildPreviewModel is not SSR-safe; client-only fetch avoids caching null in the payload.
+      server: false,
+    },
+  );
 
   const propsOwnerKey = shallowRef("");
 
   const boundProps = computed(() => {
-    if (!controls.value || liveComponent.value || isGroupedControls(controls.value))
+    if (!controls.value || liveComponent.value)
       return {};
     if (propsOwnerKey.value !== previewDataKey())
       return {};
+    // Grouped demos that stay on the original SFC (v-bind, formatters, clicks)
+    // still receive the panel values. The live tree applies them itself.
     return controlsToProps(controls.value);
   });
 
@@ -650,7 +822,9 @@ export function usePreviewCustomize(options: {
     if (!options.customize.value || !controls.value)
       return false;
     if (isGroupedControls(controls.value)) {
-      const hasGroupKeys = Object.values(controls.value).some(group => Object.keys(group).length > 0);
+      const hasGroupKeys = Object.values(controls.value).some(
+        group => Object.keys(group).length > 0,
+      );
       if (!hasGroupKeys)
         return false;
       if (previewDynamic.value)
@@ -674,8 +848,9 @@ export function usePreviewCustomize(options: {
     return Boolean(
       options.customize.value
       && !liveComponent.value
-      && (leafComponent.value || (options.resolvedPath.value
-        && isUiGlobKey(options.resolvedPath.value, resolvedSourcesConfig))),
+      && (leafComponent.value
+        || (options.resolvedPath.value
+          && isUiGlobKey(options.resolvedPath.value, resolvedSourcesConfig))),
     );
   });
 
@@ -694,17 +869,23 @@ export function usePreviewCustomize(options: {
   const copySource = computed(() => {
     if (propsOwnerKey.value !== previewDataKey())
       return "";
-    if (previewDynamic.value)
-      return "";
     const currentControls = controls.value;
-    if (!currentControls)
+    const tag = copyTag.value;
+    if (
+      !canFormatPreviewCopy({
+        controls: currentControls,
+        nodes: liveNodes.value,
+        hasLiveComponent: Boolean(liveComponent.value),
+        previewDynamic: previewDynamic.value,
+        copyTag: tag,
+      })
+    ) {
       return "";
-    if (isGroupedControls(currentControls) && !liveComponent.value)
-      return "";
+    }
     return formatPreviewSource({
       nodes: liveNodes.value,
       controls: currentControls,
-      tag: copyTag.value,
+      tag,
       slot: showCustomizeSlot.value ? slotText.value : flatSlotText.value,
     });
   });
@@ -720,20 +901,25 @@ export function usePreviewCustomize(options: {
       return;
 
     const { loadLucideIcon } = await import("~/lib/lucide-icon-loader");
-    for (const name of missing) {
-      const exportName = aliases[name] ?? name;
-      const kebab = exportName
-        .replace(LUCIDE_ICON_SUFFIX_RE, "")
-        .replace(LUCIDE_PASCAL_SEGMENT_RE, "$1-$2")
-        .toLowerCase();
-      const icon = await loadLucideIcon(kebab);
-      if (icon) {
-        registry.set(name, icon);
-      }
-    }
+    await Promise.all(
+      missing.map(async (name) => {
+        const exportName = aliases[name] ?? name;
+        const kebab = exportName
+          .replace(LUCIDE_ICON_SUFFIX_RE, "")
+          .replace(LUCIDE_PASCAL_SEGMENT_RE, "$1-$2")
+          .toLowerCase();
+        const icon = await loadLucideIcon(kebab);
+        if (icon) {
+          registry.set(name, icon);
+        }
+      }),
+    );
   }
 
-  async function loadChildGroups(source: string, fromFile: string): Promise<{
+  async function loadChildGroups(
+    source: string,
+    fromFile: string,
+  ): Promise<{
     groups: GroupedControls;
     nodes: LiveNode[];
     dynamic: boolean;
@@ -754,6 +940,8 @@ export function usePreviewCustomize(options: {
       unresolvedImport: boolean;
     };
     const controlCache = new Map<string, InstanceControlsResult>();
+    const demoDefaults = literalPropDefaults(source);
+    let seededDemoDefaults = false;
 
     async function controlsForPreviewInstance(tag: string) {
       const mapped = importedComponentPath(importMap, tag);
@@ -763,17 +951,21 @@ export function usePreviewCustomize(options: {
       const cached = controlCache.get(cacheKey);
       if (cached)
         return cached;
-      const loaded = mapped
-        ? await controlsForVuePath(mapped)
-        : await controlsForComponent(tag);
+      const loaded = mapped ? await controlsForVuePath(mapped) : await controlsForComponent(tag);
       controlCache.set(cacheKey, { ...loaded, unresolvedImport: false as const });
       return controlCache.get(cacheKey)!;
     }
 
+    const instanceLoads = await Promise.all(
+      template.instances.map(async instance => ({
+        instance,
+        loaded: await controlsForPreviewInstance(instance.name),
+      })),
+    );
+
     let unresolvedImport = false;
 
-    for (const instance of template.instances) {
-      const loaded = await controlsForPreviewInstance(instance.name);
+    for (const { instance, loaded } of instanceLoads) {
       if (loaded.unresolvedImport)
         unresolvedImport = true;
       if (loaded.path && !seen.has(instance.name)) {
@@ -781,8 +973,16 @@ export function usePreviewCustomize(options: {
         components.push({ name: instance.name, path: loaded.path });
       }
 
+      const fromTemplate = staticValues(instance.attrs, loaded.controls);
+      const fromDemo = seededDemoDefaults
+        ? {}
+        : Object.fromEntries(
+            Object.entries(demoDefaults).filter(([key]) => Object.hasOwn(loaded.controls, key)),
+          );
+      if (Object.keys(fromDemo).length > 0)
+        seededDemoDefaults = true;
       const flat = seedGroupText(
-        withControlValues(loaded.controls, staticValues(instance.attrs, loaded.controls)),
+        withControlValues(loaded.controls, { ...fromDemo, ...fromTemplate }),
         instance.text,
       );
 
@@ -799,7 +999,9 @@ export function usePreviewCustomize(options: {
     };
   }
 
-  async function loadFlatTarget(requestKey: string): Promise<{ controls: PreviewControls | null; leafPath: string | null }> {
+  async function loadFlatTarget(
+    requestKey: string,
+  ): Promise<{ controls: PreviewControls | null; leafPath: string | null }> {
     const resolvedPath = options.resolvedPath.value;
     const customizeTarget = options.customizeTarget?.value;
     const customizeSlot = options.customizeSlot?.value;
@@ -819,8 +1021,8 @@ export function usePreviewCustomize(options: {
     let leafPath: string | null = null;
     const slotConfigured = options.customizeSlot !== undefined;
 
-    function withSlot(controls: FlatControls): FlatControls {
-      return slotConfigured ? seedGroupText(controls, customizeSlot ?? "") : controls;
+    function withSlot(flatControls: FlatControls): FlatControls {
+      return slotConfigured ? seedGroupText(flatControls, customizeSlot ?? "") : flatControls;
     }
 
     async function takeLeaf(
@@ -846,14 +1048,19 @@ export function usePreviewCustomize(options: {
       if (stale())
         return { controls: null, leafPath: null };
 
-      const shouldResolveLeaf = Object.keys(flat).length === 0
-        && resolvedPath
-        && isDemoGlobKey(resolvedPath, resolvedSourcesConfig);
+      const shouldResolveLeaf
+        = Object.keys(flat).length === 0
+          && resolvedPath
+          && isDemoGlobKey(resolvedPath, resolvedSourcesConfig);
 
       if (shouldResolveLeaf) {
         await takeLeaf(await controlsForComponent(demoNameToComponentName(componentName)));
       }
-      else if (slotConfigured && resolvedPath && isUiGlobKey(resolvedPath, resolvedSourcesConfig)) {
+      else if (
+        slotConfigured
+        && resolvedPath
+        && isUiGlobKey(resolvedPath, resolvedSourcesConfig)
+      ) {
         flat = withSlot(flat);
       }
     }
@@ -862,9 +1069,7 @@ export function usePreviewCustomize(options: {
       return { controls: null, leafPath: null };
 
     return {
-      controls: Object.keys(flat).length > 0
-        ? withControlValues(flat, initialValues)
-        : null,
+      controls: Object.keys(flat).length > 0 ? withControlValues(flat, initialValues) : null,
       leafPath,
     };
   }
@@ -908,7 +1113,9 @@ export function usePreviewCustomize(options: {
       return empty;
 
     const previewScript = source
-      ? (parseSfc(source).descriptor.scriptSetup?.content || parseSfc(source).descriptor.script?.content || "")
+      ? parseSfc(source).descriptor.scriptSetup?.content
+      || parseSfc(source).descriptor.script?.content
+      || ""
       : "";
     const sourced: PreviewModel = {
       ...empty,
@@ -988,6 +1195,19 @@ export function usePreviewCustomize(options: {
     return path?.split("/").pop()?.replace(VUE_EXTENSION_RE, "") ?? "";
   }
 
+  function resolveCopyTag(
+    componentName: string,
+    resolvedPath: string | null,
+    leafPath: string | null,
+  ) {
+    if (leafPath)
+      return componentFileName(leafPath);
+    const fromDemo = demoNameToComponentName(componentName);
+    if (fromDemo)
+      return fromDemo;
+    return componentFileName(resolvedPath) || componentName;
+  }
+
   let mountGeneration = 0;
 
   function resetPreview() {
@@ -1051,7 +1271,11 @@ export function usePreviewCustomize(options: {
           liveNodes.value = null;
           liveComponent.value = null;
           leafComponent.value = leafOnly;
-          copyTag.value = componentFileName(model.leafPath);
+          copyTag.value = resolveCopyTag(
+            options.componentName.value,
+            options.resolvedPath.value,
+            model.leafPath,
+          );
           propsOwnerKey.value = model.dataKey;
           return true;
         }
@@ -1072,30 +1296,25 @@ export function usePreviewCustomize(options: {
 
     let missing = false;
     if (needsLiveRegistry) {
-      await Promise.all(model.components.map(async (entry) => {
-        const component = await loadVueComponent(entry.path);
-        if (component)
-          registry.set(entry.name, component);
-      }));
+      await Promise.all(
+        model.components.map(async (entry) => {
+          const component = await loadVueComponent(entry.path);
+          if (component)
+            registry.set(entry.name, component);
+        }),
+      );
       if (!commit())
         return false;
 
       const treeNames = collectComponentNames(model.nodes!);
-      await loadIcons(
-        treeNames,
-        registry,
-        model.lucideAliases,
-        new Set(model.localImportNames),
-      );
+      await loadIcons(treeNames, registry, model.lucideAliases, new Set(model.localImportNames));
       if (!commit())
         return false;
 
       missing = treeNames.some(name => !registry.has(name));
     }
 
-    const leaf = model.leafPath
-      ? await loadVueComponent(model.leafPath)
-      : null;
+    const leaf = model.leafPath ? await loadVueComponent(model.leafPath) : null;
     if (!commit())
       return false;
 
@@ -1116,12 +1335,11 @@ export function usePreviewCustomize(options: {
     if (model.nodes?.length) {
       copyTag.value = "";
     }
-    else if (model.leafPath) {
-      copyTag.value = componentFileName(model.leafPath);
-    }
     else {
-      copyTag.value = options.componentName.value || componentFileName(
-        options.resolvedPath.value ?? null,
+      copyTag.value = resolveCopyTag(
+        options.componentName.value,
+        options.resolvedPath.value,
+        model.leafPath,
       );
     }
 
@@ -1132,9 +1350,7 @@ export function usePreviewCustomize(options: {
       && !model.dynamic
       && isGroupedControls(model.controls),
     );
-    liveComponent.value = useLiveTree
-      ? createLivePreview(model.nodes!, registry, controls)
-      : null;
+    liveComponent.value = useLiveTree ? createLivePreview(model.nodes!, registry, controls) : null;
     leafComponent.value = leaf;
     propsOwnerKey.value = model.dataKey;
     return true;
@@ -1239,9 +1455,13 @@ export function usePreviewCustomize(options: {
     return trackMount(target);
   }
 
-  watch(() => [modelState.data.value, mountRetry.value] as const, ([value]) => {
-    void applyModel(value);
-  }, { immediate: true });
+  watch(
+    () => [modelState.data.value, mountRetry.value] as const,
+    ([value]) => {
+      void applyModel(value);
+    },
+    { immediate: true },
+  );
 
   return {
     activeComponent,

@@ -3,18 +3,22 @@ import type { HTMLAttributes, VNode } from "vue";
 import { cn } from "cn";
 import { Primitive } from "reka-ui";
 import { Comment, Fragment, Text, useSlots } from "vue";
+
 import CodeBlockLine from "./CodeBlockLine.vue";
 
-const props = withDefaults(defineProps<{
-  wrap?: boolean;
-  lineNumbers?: boolean;
-  startLine?: number;
-  class?: HTMLAttributes["class"];
-}>(), {
-  wrap: false,
-  lineNumbers: false,
-  startLine: 1,
-});
+const props = withDefaults(
+  defineProps<{
+    wrap?: boolean;
+    lineNumbers?: boolean;
+    startLine?: number;
+    class?: HTMLAttributes["class"];
+  }>(),
+  {
+    wrap: false,
+    lineNumbers: false,
+    startLine: 1,
+  },
+);
 
 const slots = useSlots();
 
@@ -57,14 +61,16 @@ function getLines() {
     dir="ltr"
     tabindex="0"
     :style="{ counterReset: `line ${startLine - 1}` }"
-    :class="cn(
-      `
-        min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
-        group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
-        group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
-      `,
-      props.class,
-    )"
+    :class="
+      cn(
+        `
+          min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
+          group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
+          group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
+        `,
+        props.class,
+      )
+    "
   >
     <Primitive
       as="code"

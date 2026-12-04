@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { inferControlsFromSource, parseCvaVariantOptions } from "./preview-controls";
+
+import {
+  inferControlsFromSource,
+  literalPropDefaults,
+  parseCvaVariantOptions,
+} from "./preview-controls";
 
 describe("parseCvaVariantOptions", () => {
   it("keeps numeric variant keys as numbers", () => {
@@ -52,6 +57,16 @@ const props = withDefaults(defineProps<BeamProps>(), { length: 10, reveal: false
     expect(controls.length?.value).toBe(10);
     expect(controls.reveal?.value).toBe(false);
     expect(inferControlsFromSource(source)).toEqual({});
+  });
+
+  it("reads literal withDefaults and numeric separators", () => {
+    const source = `<script setup lang="ts">
+const props = withDefaults(defineProps<{ number?: number; title?: string }>(), {
+  number: 3_200_000,
+  title: "stars",
+});
+</script>`;
+    expect(literalPropDefaults(source)).toEqual({ number: 3200000, title: "stars" });
   });
 
   it("parses factory defaults with brackets inside strings", () => {

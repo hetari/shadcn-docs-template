@@ -2,15 +2,19 @@
 import type { HTMLAttributes, VNode } from "vue";
 import { cn } from "cn";
 import { Comment, Fragment, Text, useSlots } from "vue";
+
 import type { CodeBlockLineVariants } from ".";
 import { codeBlockLineVariants } from ".";
 
-const props = withDefaults(defineProps<{
-  variant?: CodeBlockLineVariants["variant"];
-  class?: HTMLAttributes["class"];
-}>(), {
-  variant: "default",
-});
+const props = withDefaults(
+  defineProps<{
+    variant?: CodeBlockLineVariants["variant"];
+    class?: HTMLAttributes["class"];
+  }>(),
+  {
+    variant: "default",
+  },
+);
 
 const slots = useSlots();
 

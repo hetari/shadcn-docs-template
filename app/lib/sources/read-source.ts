@@ -1,6 +1,7 @@
 import { constants } from "node:fs";
 import { access, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, normalize, resolve } from "node:path";
+
 import type { ResolvedSourcesConfig } from "./types";
 import { isPathContainedInRoot, resolveInsideRoots, SourcePathError } from "./path-guards";
 
@@ -10,16 +11,19 @@ async function assertRealPathStillInsideRoots(
   rootDir: string,
 ): Promise<void> {
   const real = await realpath(confinedPath);
-  for (const root of roots) {
-    const absoluteRoot = normalize(resolve(rootDir, root));
-    let rootReal: string;
-    try {
-      rootReal = await realpath(absoluteRoot);
-    }
-    catch {
-      continue;
-    }
-    if (isPathContainedInRoot(real, rootReal))
+  const rootReals = await Promise.all(
+    roots.map(async (root) => {
+      const absoluteRoot = normalize(resolve(rootDir, root));
+      try {
+        return await realpath(absoluteRoot);
+      }
+      catch {
+        return null;
+      }
+    }),
+  );
+  for (const rootReal of rootReals) {
+    if (rootReal && isPathContainedInRoot(real, rootReal))
       return;
   }
   throw new SourcePathError(400, "Source path outside readable roots");

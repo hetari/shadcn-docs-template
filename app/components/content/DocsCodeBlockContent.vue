@@ -53,10 +53,12 @@ function getLines() {
   <DocsScrollArea
     horizontal
     :class="cn('min-h-0 w-full min-w-0', props.class)"
-    :viewport-class="cn(
-      'scroll-fade-x',
-      wrap && 'scroll-fade-y',
-    )"
+    :viewport-class="
+      cn(
+        'scroll-fade-x overscroll-x-contain [--scroll-fade-reveal:0.75rem]',
+        wrap && 'scroll-fade-y',
+      )
+    "
   >
     <Primitive
       as="pre"

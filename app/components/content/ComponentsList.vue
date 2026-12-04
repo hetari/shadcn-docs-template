@@ -1,10 +1,20 @@
 <script setup lang="ts">
+const props = withDefaults(
+  defineProps<{
+    /** Sidebar group title to list, for example "Components" or "Composables". */
+    section?: string;
+  }>(),
+  { section: "Components" },
+);
+
 const { data } = await useNavigation();
 
-const list = computed(() =>
-  (data.value?.[0]?.children?.find(item => item.title === "Components")?.children ?? [])
-    .filter(item => item.path !== "/docs/components"),
-);
+const list = computed(() => {
+  const sectionRoot = `/docs/${props.section.toLowerCase()}`;
+  const children
+    = data.value?.[0]?.children?.find(item => item.title === props.section)?.children ?? [];
+  return children.filter(item => item.path !== sectionRoot);
+});
 </script>
 
 <template>

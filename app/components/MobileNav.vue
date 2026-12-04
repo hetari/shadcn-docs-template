@@ -29,8 +29,8 @@ function isChildVisible(child: NavigationItem): boolean {
 </script>
 
 <template>
-  <Popover v-model:open="open">
-    <PopoverTrigger as-child>
+  <Sheet v-model:open="open">
+    <SheetTrigger as-child>
       <Button
         variant="ghost"
         :class="
@@ -63,19 +63,17 @@ function isChildVisible(child: NavigationItem): boolean {
         </div>
         <span class="flex h-8 items-center text-lg leading-none font-medium"> Menu </span>
       </Button>
-    </PopoverTrigger>
+    </SheetTrigger>
 
-    <PopoverContent
-      class="
-        no-scrollbar h-(--reka-popper-available-height) w-(--reka-popper-available-width) overflow-y-auto rounded-none border-none bg-background/90 p-0 shadow-none backdrop-blur-sm
-        duration-100
-      "
-      align="start"
-      side="bottom"
-      :align-offset="-16"
-      :side-offset="12"
+    <SheetContent
+      side="left"
+      class="no-scrollbar w-full max-w-none gap-0 overflow-y-auto border-none bg-background/95 p-0 backdrop-blur-sm sm:max-w-md"
     >
-      <div class="flex flex-col gap-12 overflow-auto p-6">
+      <SheetHeader class="sr-only">
+        <SheetTitle>Menu</SheetTitle>
+        <SheetDescription>Documentation navigation</SheetDescription>
+      </SheetHeader>
+      <div class="flex flex-col gap-12 overflow-auto p-6 pt-14">
         <div class="flex flex-col gap-4">
           <div class="text-sm font-medium text-muted-foreground">
             Menu
@@ -189,6 +187,6 @@ function isChildVisible(child: NavigationItem): boolean {
           </template>
         </div>
       </div>
-    </PopoverContent>
-  </Popover>
+    </SheetContent>
+  </Sheet>
 </template>

@@ -1,15 +1,12 @@
 <script lang="ts" setup>
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-} from "@lucide/vue";
+import { AlertCircle, ArrowUpRight, Clock } from "@lucide/vue";
+
 import { toDocNeighbour, toDocPageView } from "~/lib/docs";
 
 const route = useRoute();
+
+const { data: navigation } = await useNavigation();
+const breadcrumbTree = computed(() => navigation.value?.[0]?.children ?? []);
 
 const { data: page, status: pageStatus, error: pageError } = await useAsyncData(
   () => `doc:${route.path}`,
@@ -75,6 +72,7 @@ defineOgImage("Custom", {
           class="mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-8 px-4 py-6 text-foreground md:px-0 lg:py-8"
         >
           <div class="flex flex-col gap-2">
+            <DocsBreadcrumb :tree="breadcrumbTree" class="mb-1" />
             <div class="flex flex-col gap-2">
               <div class="flex items-start justify-between">
                 <h1
@@ -95,37 +93,12 @@ defineOgImage("Custom", {
                   "
                 >
                   <DocsCopyPage :rawbody="page.rawbody" />
-                  <!-- Copy page -->
-                  <Button
-                    v-if="neighbours?.[0]"
-                    variant="secondary"
-                    size="icon"
-                    class="extend-touch-target ms-auto size-8 shadow-none md:size-7"
-                    as-child
-                  >
-                    <NuxtLink
-                      :to="neighbours[0].path"
-                      prefetch-on="interaction"
-                    >
-                      <ArrowLeft />
-                      <span class="sr-only">Previous</span>
-                    </NuxtLink>
-                  </Button>
-                  <Button
-                    v-if="neighbours?.[1]"
-                    variant="secondary"
-                    size="icon"
-                    class="extend-touch-target size-8 shadow-none md:size-7"
-                    as-child
-                  >
-                    <NuxtLink
-                      :to="neighbours[1].path"
-                      prefetch-on="interaction"
-                    >
-                      <span class="sr-only">Next</span>
-                      <ArrowRight />
-                    </NuxtLink>
-                  </Button>
+                  <DocsNeighbourPagination
+                    compact
+                    class="ms-auto"
+                    :previous="neighbours?.[0] ?? null"
+                    :next="neighbours?.[1] ?? null"
+                  />
                 </div>
               </div>
               <p
@@ -167,17 +140,21 @@ defineOgImage("Custom", {
               class="w-full flex-1 *:data-[slot=alert]:first:mt-0"
             />
             <template #error="{ error, clearBoundaryError }">
-              <div class="my-4 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
-                <p class="font-semibold">
-                  Failed to render documentation content
-                </p>
-                <p class="text-sm opacity-80">
-                  {{ error?.message || 'An unexpected error occurred.' }}
-                </p>
-                <Button variant="outline" size="sm" class="mt-2" @click="clearBoundaryError">
+              <Alert variant="destructive" class="my-4">
+                <AlertCircle />
+                <AlertTitle>Failed to render documentation content</AlertTitle>
+                <AlertDescription>
+                  {{ error?.message || "An unexpected error occurred." }}
+                </AlertDescription>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  class="col-start-2 mt-3"
+                  @click="clearBoundaryError"
+                >
                   Retry
                 </Button>
-              </div>
+              </Alert>
             </template>
           </NuxtErrorBoundary>
 
@@ -197,32 +174,11 @@ defineOgImage("Custom", {
             }}
           </p>
         </div>
-        <div
-          class="mx-auto flex h-16 w-full max-w-2xl items-center gap-2 px-4 md:px-0"
-        >
-          <Button
-            v-if="neighbours?.[0]"
-            variant="secondary"
-            size="sm"
-            as-child
-            class="shadow-none"
-          >
-            <NuxtLink prefetch-on="interaction" :to="neighbours[0].path">
-              <ChevronLeft /> {{ neighbours[0].title }}
-            </NuxtLink>
-          </Button>
-          <Button
-            v-if="neighbours?.[1]"
-            variant="secondary"
-            size="sm"
-            class="ms-auto shadow-none"
-            as-child
-          >
-            <NuxtLink :to="neighbours[1].path" prefetch-on="interaction">
-              {{ neighbours[1].title }} <ChevronRight />
-            </NuxtLink>
-          </Button>
-        </div>
+        <DocsNeighbourPagination
+          class="mx-auto h-16 max-w-2xl px-4 md:px-0"
+          :previous="neighbours?.[0] ?? null"
+          :next="neighbours?.[1] ?? null"
+        />
       </div>
       <div
         class="
@@ -243,18 +199,23 @@ defineOgImage("Custom", {
   </div>
   <div
     v-else-if="pageStatus === 'error'"
-    class="flex h-screen flex-col items-center justify-center gap-2 px-4 text-center"
+    class="flex h-screen items-center justify-center px-4"
   >
-    <p class="font-medium text-destructive">
-      Failed to load document
-    </p>
-    <p v-if="pageError?.message" class="text-sm text-muted-foreground">
-      {{ pageError.message }}
-    </p>
+    <Alert variant="destructive" class="max-w-md">
+      <AlertCircle />
+      <AlertTitle>Failed to load document</AlertTitle>
+      <AlertDescription v-if="pageError?.message">
+        {{ pageError.message }}
+      </AlertDescription>
+    </Alert>
   </div>
-  <div v-else class="flex h-screen items-center justify-center">
-    <p class="text-muted-foreground">
-      Loading...
-    </p>
+  <div v-else class="flex h-screen items-center justify-center px-4">
+    <div class="flex w-full max-w-md flex-col gap-3" aria-busy="true" aria-label="Loading document">
+      <Skeleton class="h-4 w-32" />
+      <Skeleton class="h-10 w-3/4" />
+      <Skeleton class="h-4 w-full" />
+      <Skeleton class="h-4 w-full" />
+      <Skeleton class="h-4 w-2/3" />
+    </div>
   </div>
 </template>

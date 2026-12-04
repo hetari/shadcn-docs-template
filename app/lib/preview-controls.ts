@@ -1,4 +1,5 @@
 import { parse } from "@vue/compiler-sfc";
+
 import {
   BOOLEAN_ARRAY_IN_TYPE_RE,
   BOOLEAN_ARRAY_TYPE_RE,
@@ -71,9 +72,11 @@ export function isPreviewControl(value: unknown): value is PreviewControl {
     return false;
 
   const controlValue = (value as PreviewControl).value;
-  return typeof controlValue === "string"
+  return (
+    typeof controlValue === "string"
     || typeof controlValue === "number"
-    || typeof controlValue === "boolean";
+    || typeof controlValue === "boolean"
+  );
 }
 
 export function isGroupedControls(controls: PreviewControls): controls is GroupedControls {
@@ -106,8 +109,9 @@ function coerceControlValue(
 ): { ok: true; value: ControlValue } | { ok: false } {
   if (existing.options) {
     const optionValues = Object.values(existing.options);
-    const matched = optionValues.find(option => option === value)
-      ?? optionValues.find(option => String(option) === String(value));
+    const matched
+      = optionValues.find(option => option === value)
+        ?? optionValues.find(option => String(option) === String(value));
     return matched !== undefined ? { ok: true, value: matched } : { ok: false };
   }
 
@@ -197,8 +201,7 @@ function isUnescapedQuote(source: string, index: number, quote: string): boolean
   if (source[index] !== quote)
     return false;
   let slashes = 0;
-  for (let at = index - 1; at >= 0 && source[at] === "\\"; at--)
-    slashes++;
+  for (let at = index - 1; at >= 0 && source[at] === "\\"; at--) slashes++;
   return slashes % 2 === 0;
 }
 
@@ -241,8 +244,7 @@ function findDefinePropsIndex(source: string): number {
       continue;
 
     let at = index + marker.length;
-    while (at < source.length && WHITESPACE_CHAR_RE.test(source[at] ?? ""))
-      at++;
+    while (at < source.length && WHITESPACE_CHAR_RE.test(source[at] ?? "")) at++;
     if (source[at] === "<" || source[at] === "(")
       return index;
   }
@@ -297,7 +299,12 @@ function withoutComments(source: string): string {
   return result;
 }
 
-function closeDelimiterIndex(source: string, openIndex: number, open: string, close: string): number | null {
+function closeDelimiterIndex(
+  source: string,
+  openIndex: number,
+  open: string,
+  close: string,
+): number | null {
   let depth = 0;
   let inString = false;
   let stringChar = "";
@@ -336,7 +343,12 @@ function closeDelimiterIndex(source: string, openIndex: number, open: string, cl
   return null;
 }
 
-function sliceDelimited(source: string, openIndex: number, open: string, close: string): string | null {
+function sliceDelimited(
+  source: string,
+  openIndex: number,
+  open: string,
+  close: string,
+): string | null {
   const end = closeDelimiterIndex(source, openIndex, open, close);
   return end === null ? null : source.slice(openIndex + 1, end);
 }
@@ -461,13 +473,11 @@ function readUntilStatementEnd(source: string, start: number): string {
 
 function isDeclarationStart(script: string, at: number): boolean {
   let index = at - 1;
-  while (index >= 0 && (script[index] === " " || script[index] === "\t"))
-    index--;
+  while (index >= 0 && (script[index] === " " || script[index] === "\t")) index--;
 
   if (index >= 5 && script.slice(index - 5, index + 1) === "export") {
     index -= 6;
-    while (index >= 0 && (script[index] === " " || script[index] === "\t"))
-      index--;
+    while (index >= 0 && (script[index] === " " || script[index] === "\t")) index--;
   }
 
   return index < 0 || script[index] === "\n" || script[index] === ";";
@@ -548,7 +558,8 @@ function interfaceBody(script: string, name: string): string | null {
       return null;
 
     const after = script[at + needle.length] ?? "";
-    const boundary = after === " " || after === "\t" || after === "\n" || after === "{" || after === "<";
+    const boundary
+      = after === " " || after === "\t" || after === "\n" || after === "{" || after === "<";
     if (boundary && isDeclarationStart(script, at)) {
       const brace = script.indexOf("{", at + needle.length);
       if (brace === -1)
@@ -572,11 +583,11 @@ function interfaceExtends(script: string, name: string): string[] {
       return [];
 
     const after = script[at + needle.length] ?? "";
-    const boundary = after === " " || after === "\t" || after === "\n" || after === "{" || after === "<";
+    const boundary
+      = after === " " || after === "\t" || after === "\n" || after === "{" || after === "<";
     if (boundary && isDeclarationStart(script, at)) {
       let cursor = at + needle.length;
-      while (cursor < script.length && WHITESPACE_CHAR_RE.test(script[cursor] ?? ""))
-        cursor++;
+      while (cursor < script.length && WHITESPACE_CHAR_RE.test(script[cursor] ?? "")) cursor++;
       if (!script.startsWith("extends", cursor))
         return [];
 
@@ -688,19 +699,16 @@ function extractWithDefaultsBlock(script: string): string | null {
     return null;
 
   let cursor = genericClose + 1;
-  while (cursor < stripped.length && WHITESPACE_CHAR_RE.test(stripped[cursor] ?? ""))
-    cursor++;
+  while (cursor < stripped.length && WHITESPACE_CHAR_RE.test(stripped[cursor] ?? "")) cursor++;
   if (stripped[cursor] !== "(")
     return null;
   cursor++;
-  while (cursor < stripped.length && WHITESPACE_CHAR_RE.test(stripped[cursor] ?? ""))
-    cursor++;
+  while (cursor < stripped.length && WHITESPACE_CHAR_RE.test(stripped[cursor] ?? "")) cursor++;
   if (stripped[cursor] !== ")")
     return null;
 
   let commaAt = cursor + 1;
-  while (commaAt < stripped.length && WHITESPACE_CHAR_RE.test(stripped[commaAt] ?? ""))
-    commaAt++;
+  while (commaAt < stripped.length && WHITESPACE_CHAR_RE.test(stripped[commaAt] ?? "")) commaAt++;
   if (stripped[commaAt] !== ",")
     return null;
 
@@ -713,8 +721,7 @@ function extractWithDefaultsBlock(script: string): string | null {
 
 function scanDefaultValue(block: string, start: number): { raw: string; end: number } {
   let index = start;
-  while (index < block.length && WHITESPACE_CHAR_RE.test(block[index] ?? ""))
-    index++;
+  while (index < block.length && WHITESPACE_CHAR_RE.test(block[index] ?? "")) index++;
 
   const first = block[index];
   if (first === "\"" || first === "'") {
@@ -727,13 +734,11 @@ function scanDefaultValue(block: string, start: number): { raw: string; end: num
     }
     const end = index < block.length ? index + 1 : index;
     let after = end;
-    while (after < block.length && WHITESPACE_CHAR_RE.test(block[after] ?? ""))
-      after++;
+    while (after < block.length && WHITESPACE_CHAR_RE.test(block[after] ?? "")) after++;
     const next = block[after];
     if (next !== undefined && next !== "," && next !== "}") {
       index = start;
-      while (index < block.length && WHITESPACE_CHAR_RE.test(block[index] ?? ""))
-        index++;
+      while (index < block.length && WHITESPACE_CHAR_RE.test(block[index] ?? "")) index++;
     }
     else {
       return { raw: block.slice(start, end).trim(), end };
@@ -747,8 +752,7 @@ function scanDefaultValue(block: string, start: number): { raw: string; end: num
   while (index < block.length) {
     if (depth === 0 && !inString && block.startsWith("//", index)) {
       index += 2;
-      while (index < block.length && block[index] !== "\n")
-        index++;
+      while (index < block.length && block[index] !== "\n") index++;
       continue;
     }
     if (depth === 0 && !inString && block.startsWith("/*", index)) {
@@ -784,12 +788,10 @@ function scanDefaultValue(block: string, start: number): { raw: string; end: num
 function skipWithDefaultsNoise(block: string, index: number): number {
   let cursor = index;
   while (cursor < block.length) {
-    while (cursor < block.length && COMMA_OR_WHITESPACE_RE.test(block[cursor] ?? ""))
-      cursor++;
+    while (cursor < block.length && COMMA_OR_WHITESPACE_RE.test(block[cursor] ?? "")) cursor++;
     if (block.startsWith("//", cursor)) {
       cursor += 2;
-      while (cursor < block.length && block[cursor] !== "\n")
-        cursor++;
+      while (cursor < block.length && block[cursor] !== "\n") cursor++;
       continue;
     }
     if (block.startsWith("/*", cursor)) {
@@ -851,8 +853,7 @@ function parseTypeDefaults(block: string | null): Record<string, ControlValue> {
     }
     else {
       const keyStart = index;
-      while (index < block.length && WORD_CHAR_RE.test(block[index] ?? ""))
-        index++;
+      while (index < block.length && WORD_CHAR_RE.test(block[index] ?? "")) index++;
       key = block.slice(keyStart, index);
     }
     if (!key) {
@@ -860,8 +861,7 @@ function parseTypeDefaults(block: string | null): Record<string, ControlValue> {
       continue;
     }
 
-    while (index < block.length && WHITESPACE_CHAR_RE.test(block[index] ?? ""))
-      index++;
+    while (index < block.length && WHITESPACE_CHAR_RE.test(block[index] ?? "")) index++;
     if (block[index] !== ":") {
       index++;
       continue;
@@ -875,7 +875,7 @@ function parseTypeDefaults(block: string | null): Record<string, ControlValue> {
       defaults[key] = raw === "true";
     }
     else if (NUMBER_LITERAL_RE.test(raw)) {
-      defaults[key] = Number(raw);
+      defaults[key] = Number(raw.replaceAll("_", ""));
     }
     else if (isCompleteQuotedLiteral(raw.trim())) {
       const decoded = decodeDefaultStringLiteral(raw.trim());
@@ -894,12 +894,10 @@ function joinMultilineUnionMembers(body: string): string {
     const trimmed = line.trim();
     if (trimmed.startsWith("|") && joined.length > 0) {
       let target = joined.length - 1;
-      while (target >= 0 && joined[target]?.trim() === "")
-        target--;
+      while (target >= 0 && joined[target]?.trim() === "") target--;
       if (target >= 0)
         joined[target] += ` ${trimmed}`;
-      else
-        joined.push(line);
+      else joined.push(line);
     }
     else {
       joined.push(line);
@@ -931,7 +929,10 @@ function parsePropsFromTypeBlock(block: string): Record<string, ParsedProp> {
     if (!WORD_KEY_RE.test(key))
       continue;
 
-    const typeText = line.slice(colonIndex + 1).replace(TRAILING_SEMICOLONS_RE, "").trim();
+    const typeText = line
+      .slice(colonIndex + 1)
+      .replace(TRAILING_SEMICOLONS_RE, "")
+      .trim();
     props[key] = { typeText, optional };
   }
 
@@ -1116,14 +1117,16 @@ function parseCvaDefaultVariants(source: string): Record<string, ControlValue> {
       defaults[key] = match[7] === "true";
     else if (match[6])
       defaults[key] = Number(match[6]);
-    else
-      defaults[key] = match[4] ?? match[5] ?? "";
+    else defaults[key] = match[4] ?? match[5] ?? "";
   }
 
   return defaults;
 }
 
-export function parseCvaVariantOptions(source: string, propName: string): Record<string, ControlValue> | undefined {
+export function parseCvaVariantOptions(
+  source: string,
+  propName: string,
+): Record<string, ControlValue> | undefined {
   const variantsSection = extractVariantsSection(source);
   if (!variantsSection)
     return undefined;
@@ -1188,8 +1191,7 @@ function topLevelKeys(body: string): string[] {
     if (depth === 0 && !inString) {
       if (body.startsWith("//", index)) {
         index += 2;
-        while (index < body.length && body[index] !== "\n")
-          index++;
+        while (index < body.length && body[index] !== "\n") index++;
         continue;
       }
       if (body.startsWith("/*", index)) {
@@ -1251,8 +1253,7 @@ function topLevelKeys(body: string): string[] {
     }
     else if (token && WHITESPACE_CHAR_RE.test(char)) {
       let look = index + 1;
-      while (look < body.length && WHITESPACE_CHAR_RE.test(body[look] ?? ""))
-        look++;
+      while (look < body.length && WHITESPACE_CHAR_RE.test(body[look] ?? "")) look++;
       if (body[look] !== ":")
         token = "";
     }
@@ -1283,16 +1284,20 @@ function expandTypeText(script: string, typeText: string): string {
   return keys.map(key => `"${key}"`).join(" | ");
 }
 
+/** Literal `withDefaults` values from an SFC, ignoring factory defaults. */
+export function literalPropDefaults(source: string): Record<string, ControlValue> {
+  const { descriptor } = parse(source);
+  const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
+  return parseTypeDefaults(extractWithDefaultsBlock(script));
+}
+
 export function inferControlsFromSource(
   source: string,
   cvaSource?: string,
   importedTypes?: string,
 ): FlatControls {
   const { descriptor } = parse(source);
-  const script
-    = descriptor.scriptSetup?.content
-      || descriptor.script?.content
-      || "";
+  const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
   const typeScript = importedTypes ? `${importedTypes}\n${script}` : script;
 
   const parsed = definedProps(script, typeScript);

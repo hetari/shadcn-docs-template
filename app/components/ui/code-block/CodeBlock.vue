@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { cn } from "cn";
+
 import type { CodeBlockVariants } from ".";
 import { codeBlockVariants } from ".";
 
-const props = withDefaults(defineProps<{
-  variant?: CodeBlockVariants["variant"];
-  size?: "default" | "sm";
-  class?: HTMLAttributes["class"];
-}>(), {
-  variant: "default",
-  size: "default",
-});
+const props = withDefaults(
+  defineProps<{
+    variant?: CodeBlockVariants["variant"];
+    size?: "default" | "sm";
+    class?: HTMLAttributes["class"];
+  }>(),
+  {
+    variant: "default",
+    size: "default",
+  },
+);
 </script>
 
 <template>
