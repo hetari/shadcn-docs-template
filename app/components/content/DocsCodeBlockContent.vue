@@ -6,16 +6,19 @@ import { Comment, Fragment, Text, useSlots } from "vue";
 import { CodeBlockLine } from "@/components/ui/code-block";
 import { TRAILING_NEWLINE_RE } from "~/lib/regexp/ui";
 
-const props = withDefaults(defineProps<{
-  wrap?: boolean;
-  lineNumbers?: boolean;
-  startLine?: number;
-  class?: HTMLAttributes["class"];
-}>(), {
-  wrap: false,
-  lineNumbers: false,
-  startLine: 1,
-});
+const props = withDefaults(
+  defineProps<{
+    wrap?: boolean;
+    lineNumbers?: boolean;
+    startLine?: number;
+    class?: HTMLAttributes["class"];
+  }>(),
+  {
+    wrap: false,
+    lineNumbers: false,
+    startLine: 1,
+  },
+);
 
 const slots = useSlots();
 
@@ -68,13 +71,15 @@ function getLines() {
       dir="ltr"
       tabindex="0"
       :style="{ counterReset: `line ${startLine - 1}` }"
-      :class="cn(
-        `
-          m-0 min-h-0 min-w-0 p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
-          group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
-          group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
-        `,
-      )"
+      :class="
+        cn(
+          `
+            m-0 min-h-0 min-w-0 p-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2
+            group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:p-2.5
+            group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap
+          `,
+        )
+      "
     >
       <Primitive
         as="code"

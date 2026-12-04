@@ -13,10 +13,7 @@ const props = defineProps<{
   <TabsContent
     :value="props.value"
     :class="
-      cn(
-        'relative [&_h3.font-heading]:text-base [&_h3.font-heading]:font-medium',
-        props.class,
-      )
+      cn('relative [&_h3.font-heading]:text-base [&_h3.font-heading]:font-medium', props.class)
     "
   >
     <slot />

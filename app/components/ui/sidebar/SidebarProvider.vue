@@ -4,16 +4,28 @@ import { defaultDocument, useEventListener, useMediaQuery, useVModel } from "@vu
 import { cn } from "cn";
 import { TooltipProvider } from "reka-ui";
 import { computed, ref } from "vue";
-import { provideSidebarContext, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, SIDEBAR_KEYBOARD_SHORTCUT, SIDEBAR_MOBILE_BREAKPOINT, SIDEBAR_WIDTH, SIDEBAR_WIDTH_ICON } from "./utils";
 
-const props = withDefaults(defineProps<{
-  defaultOpen?: boolean;
-  open?: boolean;
-  class?: HTMLAttributes["class"];
-}>(), {
-  defaultOpen: !defaultDocument?.cookie.includes(`${SIDEBAR_COOKIE_NAME}=false`),
-  open: undefined,
-});
+import {
+  provideSidebarContext,
+  SIDEBAR_COOKIE_MAX_AGE,
+  SIDEBAR_COOKIE_NAME,
+  SIDEBAR_KEYBOARD_SHORTCUT,
+  SIDEBAR_MOBILE_BREAKPOINT,
+  SIDEBAR_WIDTH,
+  SIDEBAR_WIDTH_ICON,
+} from "./utils";
+
+const props = withDefaults(
+  defineProps<{
+    defaultOpen?: boolean;
+    open?: boolean;
+    class?: HTMLAttributes["class"];
+  }>(),
+  {
+    defaultOpen: !defaultDocument?.cookie.includes(`${SIDEBAR_COOKIE_NAME}=false`),
+    open: undefined,
+  },
+);
 
 const emits = defineEmits<{
   "update:open": [open: boolean];
@@ -52,7 +64,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
 // We add a state so that we can do data-state="expanded" or "collapsed".
 // This makes it easier to style the sidebar with Tailwind classes.
-const state = computed(() => open.value ? "expanded" : "collapsed");
+const state = computed(() => (open.value ? "expanded" : "collapsed"));
 
 provideSidebarContext({
   state,
@@ -73,7 +85,12 @@ provideSidebarContext({
         '--sidebar-width': SIDEBAR_WIDTH,
         '--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
       }"
-      :class="cn('group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar', props.class)"
+      :class="
+        cn(
+          'group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar',
+          props.class,
+        )
+      "
       v-bind="$attrs"
     >
       <slot />

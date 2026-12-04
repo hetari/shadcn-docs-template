@@ -4,21 +4,22 @@ import type { HTMLAttributes } from "vue";
 import { X } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
-import {
-  DialogClose,
-  DialogContent,
-  DialogPortal,
-  useForwardPropsEmits,
-} from "reka-ui";
+import { DialogClose, DialogContent, DialogPortal, useForwardPropsEmits } from "reka-ui";
+
 import DialogOverlay from "./DialogOverlay.vue";
 
 defineOptions({
   inheritAttrs: false,
 });
 
-const props = withDefaults(defineProps<DialogContentProps & { class?: HTMLAttributes["class"]; showCloseButton?: boolean }>(), {
-  showCloseButton: true,
-});
+const props = withDefaults(
+  defineProps<
+    DialogContentProps & { class?: HTMLAttributes["class"]; showCloseButton?: boolean }
+  >(),
+  {
+    showCloseButton: true,
+  },
+);
 const emits = defineEmits<DialogContentEmits>();
 
 const delegatedProps = reactiveOmit(props, "class");
@@ -40,7 +41,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
             data-[state=open]:zoom-in-95 sm:max-w-lg
           `,
           props.class,
-        )"
+        )
+      "
     >
       <slot />
 

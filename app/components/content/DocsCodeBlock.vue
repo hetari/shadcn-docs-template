@@ -2,7 +2,6 @@
 import type { HTMLAttributes } from "vue";
 import { cn } from "cn";
 import type { CodeBlockLineVariants, HighlightedToken } from "@/components/ui/code-block";
-import { getIconForLanguageExtension } from "@/components/Icons";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -14,6 +13,7 @@ import {
   highlightCode,
   useHighlightedCode,
 } from "@/components/ui/code-block";
+import { getIconForLanguageExtension } from "~/components/Icons";
 import { LANGUAGE_PREFIX_RE } from "~/lib/regexp/ui";
 
 const props = withDefaults(
@@ -43,8 +43,7 @@ const IconExtension = computed(() => getIconForLanguageExtension(lang.value));
 function codeBlockStateKey(code: string, language: string) {
   let h = 0;
   const s = `${language}\0${code}`;
-  for (let i = 0; i < s.length; i++)
-    h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
   return `docs-code-block:${h.toString(36)}`;
 }
 
@@ -127,11 +126,7 @@ const wrapperClass = computed(() =>
 <template>
   <template v-if="contentOnly">
     <DocsCodeBlockContent :line-numbers="lineNumbers" :class="cn(contentClass, props.class)">
-      <CodeBlockLine
-        v-for="(line, index) in lines"
-        :key="index"
-        :variant="lineVariant(index)"
-      >
+      <CodeBlockLine v-for="(line, index) in lines" :key="index" :variant="lineVariant(index)">
         <CodeBlockToken v-for="(token, i) in line" :key="i" :token="token" />
       </CodeBlockLine>
     </DocsCodeBlockContent>
@@ -152,11 +147,7 @@ const wrapperClass = computed(() =>
         <CodeBlockCopyButton :value="trimmedCode" />
       </CodeBlockActions>
       <DocsCodeBlockContent :line-numbers="lineNumbers" :class="contentClass">
-        <CodeBlockLine
-          v-for="(line, index) in lines"
-          :key="index"
-          :variant="lineVariant(index)"
-        >
+        <CodeBlockLine v-for="(line, index) in lines" :key="index" :variant="lineVariant(index)">
           <CodeBlockToken v-for="(token, i) in line" :key="i" :token="token" />
         </CodeBlockLine>
       </DocsCodeBlockContent>

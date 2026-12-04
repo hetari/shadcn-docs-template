@@ -5,6 +5,7 @@ import { reactiveOmit, useCurrentElement } from "@vueuse/core";
 import { cn } from "cn";
 import { ListboxItem, useForwardPropsEmits, useId } from "reka-ui";
 import { computed, onMounted, onUnmounted, ref } from "vue";
+
 import { useCommand, useCommandGroup } from ".";
 
 const props = defineProps<ListboxItemProps & { class?: HTMLAttributes["class"] }>();
@@ -42,7 +43,7 @@ onMounted(() => {
     return;
 
   // textValue to perform filter
-  allItems.value.set(id, currentElement.value.textContent ?? (props.value?.toString() ?? ""));
+  allItems.value.set(id, currentElement.value.textContent ?? props.value?.toString() ?? "");
 
   const groupId = groupContext?.id;
   if (groupId) {
@@ -66,14 +67,21 @@ onUnmounted(() => {
     :id="id"
     ref="itemRef"
     data-slot="command-item"
-    :class="cn(`
-      relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground
-      data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4
-      [&_svg:not([class*='text-'])]:text-muted-foreground
-    `, props.class)"
-    @select="() => {
-      filterState.search = ''
-    }"
+    :class="
+      cn(
+        `
+          relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent
+          data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0
+          [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground
+        `,
+        props.class,
+      )
+    "
+    @select="
+      () => {
+        filterState.search = '';
+      }
+    "
   >
     <slot />
   </ListboxItem>

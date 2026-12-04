@@ -4,13 +4,16 @@ import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
 import { Primitive } from "reka-ui";
+
 import type { BadgeVariants } from ".";
 import { badgeVariants } from ".";
 
-const props = defineProps<PrimitiveProps & {
-  variant?: BadgeVariants["variant"];
-  class?: HTMLAttributes["class"];
-}>();
+const props = defineProps<
+  PrimitiveProps & {
+    variant?: BadgeVariants["variant"];
+    class?: HTMLAttributes["class"];
+  }
+>();
 
 const delegatedProps = reactiveOmit(props, "class");
 </script>

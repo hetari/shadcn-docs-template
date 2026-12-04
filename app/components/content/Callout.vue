@@ -10,8 +10,7 @@ import {
   NotebookPen,
 } from "@lucide/vue";
 import { cn } from "cn";
-
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type CalloutType = keyof typeof typeMap;
 

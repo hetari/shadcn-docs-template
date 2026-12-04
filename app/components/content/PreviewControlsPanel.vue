@@ -16,19 +16,12 @@ const emit = defineEmits<{
   change: [key: string, value: ControlValue, group?: string];
 }>();
 
-const groupedControls = computed(() =>
-  isGroupedControls(props.controls) ? props.controls : null,
-);
-const flatControls = computed(() =>
-  isGroupedControls(props.controls) ? null : props.controls,
-);
+const groupedControls = computed(() => (isGroupedControls(props.controls) ? props.controls : null));
+const flatControls = computed(() => (isGroupedControls(props.controls) ? null : props.controls));
 </script>
 
 <template>
-  <div
-    data-slot="controls-panel"
-    class="flex size-full flex-col rounded-md bg-accent"
-  >
+  <div data-slot="controls-panel" class="flex size-full flex-col rounded-md bg-accent">
     <div
       v-if="showCopy && source"
       class="flex shrink-0 justify-end border-b border-border/50 p-1"

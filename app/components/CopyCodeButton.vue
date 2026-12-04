@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue";
 import { CopyIcon } from "@lucide/vue";
 import { cn } from "cn";
-import type { ButtonVariants } from "./ui/button";
+import type { ButtonVariants } from "@/components/ui/button";
 
 defineOptions({
   inheritAttrs: false,
@@ -46,9 +46,7 @@ const props = defineProps<{
         v-bind="$attrs"
       >
         <CopyIcon />
-        <span class="group-data-[size=icon-sm]/button:sr-only">
-          Copy Code
-        </span>
+        <span class="group-data-[size=icon-sm]/button:sr-only"> Copy Code </span>
       </Button>
     </DialogTrigger>
     <DialogContent

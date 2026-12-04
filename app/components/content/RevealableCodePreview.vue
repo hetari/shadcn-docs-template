@@ -54,37 +54,41 @@ function showCode() {
   <div :class="cn('relative md:-mx-1', props.class)">
     <div
       :data-expanded="expanded ? 'true' : 'false'"
-      :class="cn(
-        'group/reveal relative overflow-hidden',
-        'transition-[max-height] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-      )"
+      :class="
+        cn(
+          'group/reveal relative overflow-hidden',
+          'transition-[max-height] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+        )
+      "
       :style="{ maxHeight: `${clipMaxHeightPx}px` }"
     >
       <div
         ref="content"
         tabindex="-1"
         :inert="!expanded"
-        :class="cn(
-          'blur-none transition-[filter] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-          'group-data-[expanded=true]/reveal:delay-75',
-          'group-data-[expanded=false]/reveal:delay-150',
-          !expanded && 'pointer-events-none blur-[6px] select-none',
-        )"
+        :class="
+          cn(
+            'blur-none transition-[filter] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+            'group-data-[expanded=true]/reveal:delay-75',
+            'group-data-[expanded=false]/reveal:delay-150',
+            !expanded && 'pointer-events-none blur-[6px] select-none',
+          )
+        "
       >
         <slot />
       </div>
 
       <div
-        :class="cn(
-          'absolute inset-0 z-10 flex items-center justify-center rounded-lg',
-          'bg-linear-to-b from-background/15 via-background/45 to-background/75',
-          'transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-          'group-data-[expanded=true]/reveal:delay-50',
-          'group-data-[expanded=false]/reveal:delay-100',
-          expanded
-            ? 'pointer-events-none opacity-0'
-            : 'pointer-events-auto opacity-100',
-        )"
+        :class="
+          cn(
+            'absolute inset-0 z-10 flex items-center justify-center rounded-lg',
+            'bg-linear-to-b from-background/15 via-background/45 to-background/75',
+            'transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+            'group-data-[expanded=true]/reveal:delay-50',
+            'group-data-[expanded=false]/reveal:delay-100',
+            expanded ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100',
+          )
+        "
         :aria-hidden="expanded"
       >
         <Button
@@ -98,20 +102,24 @@ function showCode() {
     </div>
 
     <div
-      :class="cn(
-        'grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-        expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-      )"
+      :class="
+        cn(
+          'grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+        )
+      "
     >
       <div class="min-h-0 overflow-hidden">
         <div
-          :class="cn(
-            'flex justify-center pt-2',
-            'transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-            expanded
-              ? 'pointer-events-auto translate-y-0 opacity-100'
-              : 'pointer-events-none -translate-y-1.5 opacity-0',
-          )"
+          :class="
+            cn(
+              'flex justify-center pt-2',
+              'transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+              expanded
+                ? 'pointer-events-auto translate-y-0 opacity-100'
+                : 'pointer-events-none -translate-y-1.5 opacity-0',
+            )
+          "
         >
           <Button
             variant="link"

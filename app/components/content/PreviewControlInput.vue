@@ -141,7 +141,9 @@ const numberInputClass
     />
 
     <div
-      v-else-if="typeof control.value === 'number' && control.min !== undefined && control.max !== undefined"
+      v-else-if="
+        typeof control.value === 'number' && control.min !== undefined && control.max !== undefined
+      "
       class="flex min-w-0 flex-1 items-center gap-2"
     >
       <Slider

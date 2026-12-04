@@ -5,6 +5,7 @@ import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
 import { ListboxRoot, useFilter, useForwardPropsEmits } from "reka-ui";
 import { reactive, ref, watch } from "vue";
+
 import { provideCommandContext } from ".";
 
 const props = withDefaults(defineProps<ListboxRootProps & { class?: HTMLAttributes["class"] }>(), {
@@ -66,9 +67,12 @@ function filterItems() {
   filterState.filtered.count = itemCount;
 }
 
-watch(() => filterState.search, () => {
-  filterItems();
-});
+watch(
+  () => filterState.search,
+  () => {
+    filterItems();
+  },
+);
 
 provideCommandContext({
   allItems,
@@ -81,7 +85,12 @@ provideCommandContext({
   <ListboxRoot
     data-slot="command"
     v-bind="forwarded"
-    :class="cn('flex size-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground', props.class)"
+    :class="
+      cn(
+        'flex size-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground',
+        props.class,
+      )
+    "
   >
     <slot />
   </ListboxRoot>

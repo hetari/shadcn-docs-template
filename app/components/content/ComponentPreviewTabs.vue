@@ -3,6 +3,7 @@ import type { Component, HTMLAttributes } from "vue";
 import { RefreshCw, SlidersHorizontal } from "@lucide/vue";
 import { useMediaQuery, usePreferredReducedMotion, useTimeoutFn } from "@vueuse/core";
 import { cn } from "cn";
+
 import type { ControlValue } from "~/lib/preview-controls";
 
 const {
@@ -94,22 +95,25 @@ const stageAlignClass = computed(() => {
     return "items-start";
   return "items-center";
 });
-const stageStageClass = computed(() => cn(
-  "max-h-[min(80svh,56rem)] min-h-100",
-  chromeLessOnMobile && "max-sm:min-h-0",
-));
+const stageStageClass = computed(() =>
+  cn("max-h-[min(80svh,56rem)] min-h-100", chromeLessOnMobile && "max-sm:min-h-0"),
+);
 const stageViewportClass = computed(() => "h-full min-h-0 overscroll-contain");
-const stageContentClass = computed(() => cn(
-  "flex min-h-100 w-max min-w-full justify-center px-6 py-16 sm:px-10",
-  stageAlignClass.value,
-  chromeLessOnMobile && "max-sm:min-h-0 max-sm:py-8",
-));
+const stageContentClass = computed(() =>
+  cn(
+    "flex min-h-100 w-max min-w-full justify-center px-6 py-16 sm:px-10",
+    stageAlignClass.value,
+    chromeLessOnMobile && "max-sm:min-h-0 max-sm:py-8",
+  ),
+);
 const previewIs = computed(() => {
   if (!customizeOn.value)
     return component;
   return activeComponent.value ?? component;
 });
-const previewKey = computed(() => (replayOn.value ? `${componentName}:${rerunKey.value}` : componentName));
+const previewKey = computed(() =>
+  replayOn.value ? `${componentName}:${rerunKey.value}` : componentName,
+);
 const previewProps = computed(() => (customizeOn.value ? boundProps.value : {}));
 
 const toolbarButtonClass = cn(
@@ -168,7 +172,7 @@ watch(rerunKey, () => {
 function panelSize(open: boolean) {
   const mobile = isMobile.value;
   return {
-    width: mobile ? "100%" : (open ? 250 : 0),
+    width: mobile ? "100%" : open ? 250 : 0,
     height: mobile ? (open ? 250 : 0) : "auto",
   };
 }
@@ -219,10 +223,14 @@ onMounted(() => {
   });
 });
 
-const { start: startHidePanelBody, stop: stopHidePanelBody } = useTimeoutFn(() => {
-  if (!controlsOpen.value)
-    showPanelBody.value = false;
-}, PANEL_CLOSE_SECONDS * 1000, { immediate: false });
+const { start: startHidePanelBody, stop: stopHidePanelBody } = useTimeoutFn(
+  () => {
+    if (!controlsOpen.value)
+      showPanelBody.value = false;
+  },
+  PANEL_CLOSE_SECONDS * 1000,
+  { immediate: false },
+);
 
 onUnmounted(() => {
   motion?.revert();
@@ -257,7 +265,12 @@ watch(hasControls, async (visible) => {
 <template>
   <div
     ref="previewFrame"
-    :class="cn('not-prose my-6 flex flex-col gap-1 rounded-xl bg-accent p-1 text-foreground first:mt-0', className)"
+    :class="
+      cn(
+        'not-prose my-6 flex flex-col gap-1 rounded-xl bg-accent p-1 text-foreground first:mt-0',
+        className,
+      )
+    "
   >
     <div
       data-slot="preview"
@@ -276,12 +289,7 @@ watch(hasControls, async (visible) => {
           :viewport-class="stageViewportClass"
         >
           <div :class="stageContentClass">
-            <component
-              :is="previewIs"
-              v-if="previewIs"
-              :key="previewKey"
-              v-bind="previewProps"
-            >
+            <component :is="previewIs" v-if="previewIs" :key="previewKey" v-bind="previewProps">
               <template v-if="customizeOn && showCustomizeSlot">
                 {{ slotText }}
               </template>
@@ -290,10 +298,7 @@ watch(hasControls, async (visible) => {
         </DocsScrollArea>
 
         <!-- Outside the scrollport so replay and controls stay put while the preview scrolls. -->
-        <div
-          v-if="showToolbar"
-          class="absolute top-3 right-3 z-10 flex items-center gap-2"
-        >
+        <div v-if="showToolbar" class="absolute top-3 right-3 z-10 flex items-center gap-2">
           <Button
             v-if="replayOn"
             type="button"

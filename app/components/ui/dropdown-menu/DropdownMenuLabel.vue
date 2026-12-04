@@ -5,7 +5,9 @@ import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
 import { DropdownMenuLabel, useForwardProps } from "reka-ui";
 
-const props = defineProps<DropdownMenuLabelProps & { class?: HTMLAttributes["class"]; inset?: boolean }>();
+const props = defineProps<
+  DropdownMenuLabelProps & { class?: HTMLAttributes["class"]; inset?: boolean }
+>();
 
 const delegatedProps = reactiveOmit(props, "class", "inset");
 const forwardedProps = useForwardProps(delegatedProps);

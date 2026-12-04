@@ -65,13 +65,12 @@ const lines = useHighlightedCode(() => activeCommand.value, "bash");
 </script>
 
 <template>
-  <CodeBlock
-    data-docs-code :class="cn(
-      'not-prose -mx-1 my-6 md:-mx-1', props.class)"
-  >
+  <CodeBlock data-docs-code :class="cn('not-prose -mx-1 my-6 md:-mx-1', props.class)">
     <CodeBlockHeader class="gap-0 border-b border-border/50 px-0 pt-0">
       <div class="flex min-w-0 flex-1 items-center gap-2 px-3 py-1">
-        <div class="flex size-4 shrink-0 items-center justify-center rounded-[1px] bg-foreground opacity-70">
+        <div
+          class="flex size-4 shrink-0 items-center justify-center rounded-[1px] bg-foreground opacity-70"
+        >
           <TerminalIcon class="size-3 text-background" />
         </div>
         <Tabs v-model="config.packageManager" class="min-w-0 flex-1 gap-0">

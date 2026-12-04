@@ -4,9 +4,7 @@ import type { HTMLAttributes } from "vue";
 import { reactiveOmit, useMutationObserver } from "@vueuse/core";
 import { cn } from "cn";
 import { useForwardPropsEmits } from "reka-ui";
-
-import type { CommandItem } from "./ui/command";
-import { useCommand } from "./ui/command";
+import { CommandItem, useCommand } from "@/components/ui/command";
 
 const props = defineProps<ListboxItemProps & { class?: HTMLAttributes["class"] }>();
 
@@ -61,12 +59,7 @@ useMutationObserver(
     v-if="isVisible"
     v-bind="forwarded"
     ref="itemRef"
-    :class="
-      cn(
-        'h-9 rounded-md border border-transparent px-3! font-medium',
-        props.class,
-      )
-    "
+    :class="cn('h-9 rounded-md border border-transparent px-3! font-medium', props.class)"
   >
     <slot />
   </CommandItem>
