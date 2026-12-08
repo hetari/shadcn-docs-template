@@ -8,7 +8,11 @@ const route = useRoute();
 const { data: navigation } = await useNavigation();
 const breadcrumbTree = computed(() => navigation.value?.[0]?.children ?? []);
 
-const { data: page, status: pageStatus, error: pageError } = await useAsyncData(
+const {
+  data: page,
+  status: pageStatus,
+  error: pageError,
+} = await useAsyncData(
   () => `doc:${route.path}`,
   async () => {
     const item = await queryCollection("content").path(route.path).first();
@@ -27,9 +31,7 @@ watch(
     if (import.meta.server)
       return;
     if (st === "error") {
-      showError(
-        err ?? createError({ status: 500, statusText: "Failed to load document" }),
-      );
+      showError(err ?? createError({ status: 500, statusText: "Failed to load document" }));
       return;
     }
     if (st === "success" && doc === null)
@@ -62,10 +64,7 @@ defineOgImage("Custom", {
 
 <template>
   <div v-if="page" class="h-full">
-    <div
-      data-slot="docs"
-      class="flex h-full items-stretch text-[1.05rem] sm:text-[15px] xl:w-full"
-    >
+    <div data-slot="docs" class="flex h-full items-stretch text-[1.05rem] sm:text-[15px] xl:w-full">
       <div class="flex h-auto min-w-0 flex-1 flex-col">
         <div class="h-(--top-spacing) shrink-0" />
         <div
@@ -157,7 +156,6 @@ defineOgImage("Custom", {
               </Alert>
             </template>
           </NuxtErrorBoundary>
-
           <p
             v-if="page.lastUpdated"
             class="flex items-center gap-1.5 text-sm text-muted-foreground"
@@ -189,18 +187,15 @@ defineOgImage("Custom", {
         <div class="h-(--top-spacing) shrink-0" />
         <div
           v-if="page.toc?.links.length"
-          class="no-scrollbar overflow-y-auto px-8"
+          data-docs-toc-scroll
+          class="no-scrollbar min-h-0 flex-1 overflow-y-auto px-8"
         >
           <DocsTableOfContents :toc="page.toc" />
-          <div class="h-12" />
         </div>
       </div>
     </div>
   </div>
-  <div
-    v-else-if="pageStatus === 'error'"
-    class="flex h-screen items-center justify-center px-4"
-  >
+  <div v-else-if="pageStatus === 'error'" class="flex h-screen items-center justify-center px-4">
     <Alert variant="destructive" class="max-w-md">
       <AlertCircle />
       <AlertTitle>Failed to load document</AlertTitle>

@@ -91,6 +91,10 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     docsVersion: z.string().default(DOCS_VERSION),
+    public: {
+      /** Override at deploy time with `NUXT_PUBLIC_GITHUB_REPO` (`owner/repo`). */
+      githubRepo: "",
+    },
   },
 
   eslint: {

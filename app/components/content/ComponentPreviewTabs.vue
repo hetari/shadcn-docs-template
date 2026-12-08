@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import type { Transition } from "motion-v";
 import type { Component, HTMLAttributes } from "vue";
 import { RefreshCw, SlidersHorizontal } from "@lucide/vue";
-import { useMediaQuery, usePreferredReducedMotion, useTimeoutFn } from "@vueuse/core";
+import { useMediaQuery } from "@vueuse/core";
 import { cn } from "cn";
+import { motion, useReducedMotion } from "motion-v";
 
 import type { ControlValue } from "~/lib/preview-controls";
 
@@ -42,10 +44,9 @@ const queuedRerun = shallowRef(0);
 const nuxtApp = useNuxtApp();
 const replayReady = shallowRef(import.meta.client && !nuxtApp.isHydrating);
 const isMobile = useMediaQuery("(max-width: 767px)");
-const reducedMotion = usePreferredReducedMotion();
+const reduceMotion = useReducedMotion();
 const panelId = useId();
 const frameRef = useTemplateRef<HTMLElement>("previewFrame");
-const panelRef = useTemplateRef<HTMLElement>("previewControls");
 if (import.meta.client && !replayReady.value) {
   nuxtApp.hooks.hookOnce("app:suspense:resolve", () => {
     replayReady.value = true;
@@ -88,29 +89,6 @@ const showControlsButton = computed(() => {
   return true;
 });
 const showToolbar = computed(() => replayOn.value || showControlsButton.value);
-const stageAlignClass = computed(() => {
-  if (align === "end")
-    return "items-end";
-  if (align === "start")
-    return "items-start";
-  return "items-center";
-});
-const previewMaxHeightClass = "max-h-[min(80svh,56rem)]";
-const stageStageClass = computed(() =>
-  cn(previewMaxHeightClass, "min-h-100", chromeLessOnMobile && "max-sm:min-h-0"),
-);
-const panelShellClass = cn(
-  "relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full md:min-h-0 md:self-stretch",
-  previewMaxHeightClass,
-);
-const stageViewportClass = computed(() => "h-full min-h-0 overscroll-contain");
-const stageContentClass = computed(() =>
-  cn(
-    "flex min-h-100 w-max min-w-full justify-center px-6 py-16 sm:px-10",
-    stageAlignClass.value,
-    chromeLessOnMobile && "max-sm:min-h-0 max-sm:py-8",
-  ),
-);
 const previewIs = computed(() => {
   if (!customizeOn.value)
     return component;
@@ -121,40 +99,65 @@ const previewKey = computed(() =>
 );
 const previewProps = computed(() => (customizeOn.value ? boundProps.value : {}));
 
-const toolbarButtonClass = cn(
-  "size-8 rounded-lg bg-accent text-muted-foreground hover:bg-accent hover:text-foreground",
+const PANEL_WIDTH_PX = 250;
+
+/** Drawer open — subtle spring (Apple-style, low bounce). */
+const PANEL_OPEN_TRANSITION: Transition = {
+  type: "spring",
+  duration: 0.42,
+  bounce: 0.12,
+};
+
+/** Close snaps faster with no overshoot. */
+const PANEL_CLOSE_TRANSITION: Transition = {
+  type: "spring",
+  duration: 0.28,
+  bounce: 0,
+};
+
+const PANEL_REDUCE_TRANSITION: Transition = { duration: 0.2, ease: "easeOut" };
+
+const panelShellAnimate = computed(() => {
+  const open = controlsOpen.value;
+  const mobile = isMobile.value;
+
+  if (mobile) {
+    return {
+      width: "100%",
+      height: open ? PANEL_WIDTH_PX : 0,
+      opacity: open ? 1 : 0,
+    };
+  }
+
+  // Desktop: flex `md:self-stretch` owns height — % height on the shell resolves to 0 here,
+  // and animating height to 0 on close would stick as inline style when opening.
+  return {
+    width: open ? PANEL_WIDTH_PX : 0,
+    opacity: open ? 1 : 0,
+  };
+});
+
+const panelShellTransition = computed(() => {
+  if (reduceMotion.value) {
+    return { ...PANEL_REDUCE_TRANSITION, duration: 0 };
+  }
+  return controlsOpen.value ? PANEL_OPEN_TRANSITION : PANEL_CLOSE_TRANSITION;
+});
+
+const panelBodyAnimate = computed(() => {
+  const open = controlsOpen.value;
+  if (reduceMotion.value) {
+    return { opacity: open ? 1 : 0, x: 0 };
+  }
+  return {
+    opacity: open ? 1 : 0,
+    x: open ? 0 : 10,
+  };
+});
+
+const panelBodyTransition = computed(() =>
+  reduceMotion.value ? PANEL_REDUCE_TRANSITION : panelShellTransition.value,
 );
-
-const PANEL_OPEN_EASE = "0.23,1,0.32,1";
-const PANEL_CLOSE_EASE = "0.64,0,0.78,0";
-const PANEL_OPEN_SECONDS = 0.6;
-const PANEL_CLOSE_SECONDS = 0.4;
-
-type GsapContext = ReturnType<typeof import("gsap").gsap.context>;
-let motion: GsapContext | undefined;
-type PanelEase = ReturnType<typeof import("gsap/CustomEase").CustomEase.create>;
-const PANEL_FALLBACK_OPEN_EASE = "power3.out";
-const PANEL_FALLBACK_CLOSE_EASE = "power2.in";
-let panelOpenEase: PanelEase | undefined;
-let panelCloseEase: PanelEase | undefined;
-let panelEaseReady: Promise<void> | undefined;
-
-function loadPanelEase() {
-  panelEaseReady ??= (async () => {
-    const { gsap } = await import("gsap");
-    const { CustomEase } = await import("gsap/CustomEase");
-    gsap.registerPlugin(CustomEase);
-    panelOpenEase = CustomEase.create("preview-panel-open", PANEL_OPEN_EASE);
-    panelCloseEase = CustomEase.create("preview-panel-close", PANEL_CLOSE_EASE);
-  })();
-  return panelEaseReady;
-}
-
-function panelEaseFor(open: boolean) {
-  if (open)
-    return panelOpenEase ?? PANEL_FALLBACK_OPEN_EASE;
-  return panelCloseEase ?? PANEL_FALLBACK_CLOSE_EASE;
-}
 
 function resetPreviewScroll() {
   frameRef.value
@@ -174,114 +177,16 @@ watch(rerunKey, () => {
   nextTick(resetPreviewScroll);
 });
 
-type PanelMotionProps = {
-  width: number | string;
-  autoAlpha: number;
-  overwrite: boolean | string;
-  height?: number;
-  clearProps?: string;
-};
-
-function panelMotionProps(open: boolean): PanelMotionProps {
-  const mobile = isMobile.value;
-  const props: PanelMotionProps = {
-    width: mobile ? "100%" : open ? 250 : 0,
-    autoAlpha: open ? 1 : 0,
-    overwrite: true,
-  };
-  if (mobile) {
-    props.height = open ? 250 : 0;
-    return props;
-  }
-  if (!open) {
-    props.height = 0;
-    return props;
-  }
-  props.clearProps = "height";
-  return props;
+function onPanelShellAnimationComplete() {
+  if (!controlsOpen.value)
+    showPanelBody.value = false;
 }
-
-async function positionPanel(animate: boolean) {
-  if (!customizeOn.value || !import.meta.client)
-    return;
-
-  if (!frameRef.value || !panelRef.value)
-    return;
-
-  const { gsap } = await import("gsap");
-  const frame = frameRef.value;
-  const panel = panelRef.value;
-  if (!frame || !panel)
-    return;
-
-  motion ??= gsap.context(() => {}, frame);
-  const open = controlsOpen.value;
-  const reduced = reducedMotion.value === "reduce";
-
-  motion.add(() => {
-    const motionProps = panelMotionProps(open);
-    if (!animate || reduced) {
-      gsap.killTweensOf(panel);
-      gsap.set(panel, motionProps);
-      return;
-    }
-
-    gsap.to(panel, {
-      ...motionProps,
-      duration: open ? PANEL_OPEN_SECONDS : PANEL_CLOSE_SECONDS,
-      ease: panelEaseFor(open),
-      overwrite: "auto",
-    });
-  });
-}
-
-onMounted(() => {
-  if (!customizeOn.value)
-    return;
-  void loadPanelEase();
-  // Style the shell after hydration checks finish, so the closed panel
-  // still matches the server HTML during the mount flush.
-  nextTick(() => {
-    void positionPanel(false);
-  });
-});
-
-const { start: startHidePanelBody, stop: stopHidePanelBody } = useTimeoutFn(
-  () => {
-    if (!controlsOpen.value)
-      showPanelBody.value = false;
-  },
-  PANEL_CLOSE_SECONDS * 1000,
-  { immediate: false },
-);
-
-onUnmounted(() => {
-  motion?.revert();
-});
 
 watch(controlsOpen, async (open) => {
-  stopHidePanelBody();
-
   if (open) {
     showPanelBody.value = true;
     await nextTick();
-    void positionPanel(true);
-    return;
   }
-
-  void positionPanel(true);
-  startHidePanelBody();
-});
-
-watch(isMobile, () => {
-  void positionPanel(false);
-});
-
-watch(hasControls, async (visible) => {
-  if (!visible)
-    return;
-  await nextTick();
-  await positionPanel(false);
 });
 </script>
 
@@ -301,17 +206,29 @@ watch(hasControls, async (visible) => {
     >
       <div
         data-slot="preview-stage"
-        class="relative flex min-h-0 min-w-0 flex-col md:flex-1"
-        :class="stageStageClass"
+        :class="
+          cn(
+            'relative flex min-h-0 min-w-0 flex-col md:flex-1',
+            'max-h-[min(80svh,56rem)] min-h-100',
+            chromeLessOnMobile && 'max-sm:min-h-0',
+          )
+        "
       >
         <DocsScrollArea
           horizontal
           type="auto"
-          chain-page-scroll
           class="size-full min-h-0 min-w-0"
-          :viewport-class="stageViewportClass"
+          viewport-class="h-full min-h-0 overscroll-contain"
         >
-          <div :class="stageContentClass">
+          <div
+            :class="
+              cn(
+                'flex min-h-100 w-max min-w-full justify-center px-6 py-16 sm:px-10',
+                align === 'end' ? 'items-end' : align === 'start' ? 'items-start' : 'items-center',
+                chromeLessOnMobile && 'max-sm:min-h-0 max-sm:py-8',
+              )
+            "
+          >
             <component :is="previewIs" v-if="previewIs" :key="previewKey" v-bind="previewProps">
               <template v-if="customizeOn && showCustomizeSlot">
                 {{ slotText }}
@@ -327,7 +244,7 @@ watch(hasControls, async (visible) => {
             type="button"
             variant="ghost"
             size="icon"
-            :class="toolbarButtonClass"
+            class="size-8 rounded-lg bg-accent text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label="Replay"
             title="Replay"
             @click="replayPreview"
@@ -339,7 +256,12 @@ watch(hasControls, async (visible) => {
             type="button"
             variant="ghost"
             size="icon"
-            :class="cn(toolbarButtonClass, controlsOpen && 'text-foreground')"
+            :class="
+              cn(
+                'size-8 rounded-lg bg-accent text-muted-foreground hover:bg-accent hover:text-foreground',
+                controlsOpen && 'text-foreground',
+              )
+            "
             :aria-expanded="controlsOpen"
             :aria-controls="panelId"
             aria-label="Controls"
@@ -351,17 +273,28 @@ watch(hasControls, async (visible) => {
         </div>
       </div>
 
-      <div
+      <motion.div
         v-if="showControlsButton"
         :id="panelId"
-        ref="previewControls"
         data-slot="preview-controls"
         :data-state="controlsOpen ? 'open' : 'closed'"
-        :class="panelShellClass"
+        :class="
+          cn(
+            'relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full md:min-h-0 md:self-stretch',
+            'max-h-[min(80svh,56rem)]',
+          )
+        "
+        :initial="false"
+        :animate="panelShellAnimate"
+        :transition="panelShellTransition"
         :inert="!controlsOpen"
+        @animation-complete="onPanelShellAnimationComplete"
       >
-        <div
-          class="absolute inset-0 left-0 flex h-full min-h-0 flex-col p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-62.5 md:pl-0"
+        <motion.div
+          class="absolute inset-0 left-0 flex min-h-0 flex-col p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-62.5 md:pl-0"
+          :initial="false"
+          :animate="panelBodyAnimate"
+          :transition="panelBodyTransition"
         >
           <PreviewControlsPanel
             v-if="showPanelBody && controls"
@@ -371,8 +304,8 @@ watch(hasControls, async (visible) => {
             :source="copySource"
             @change="setControl"
           />
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
 
     <div

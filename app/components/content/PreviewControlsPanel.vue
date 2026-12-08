@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ChevronsUpDown } from "@lucide/vue";
-import type { ControlValue, PreviewControls } from "~/lib/preview-controls";
+import { TooltipProvider } from "@sulaf/ui/components/ui/tooltip";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
+import type { ControlValue, PreviewControls } from "~/lib/preview-controls";
 import { isGroupedControls } from "~/lib/preview-controls";
 
 const props = defineProps<{
@@ -25,24 +25,22 @@ const flatControls = computed(() => (isGroupedControls(props.controls) ? null : 
     data-slot="controls-panel"
     class="flex size-full min-h-0 flex-col overflow-hidden rounded-md bg-accent"
   >
-    <div
-      v-if="showCopy && source"
-      class="flex shrink-0 justify-end border-b border-border/50 p-1"
+    <DocsScrollArea
+      type="auto"
+      class="size-full max-h-full min-h-0"
+      viewport-class="max-h-[inherit] min-h-0 scroll-fade [--scroll-fade-reveal:0.75rem]"
     >
-      <CopyButton
-        :value="source"
-        tooltip="Copy component with current props"
-        variant="ghost"
-        class="static top-auto right-auto size-7 bg-transparent"
-      />
-    </div>
-    <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <TooltipProvider>
-        <DocsScrollArea
-          type="auto"
-          class="h-full max-h-full min-h-0 flex-1 basis-0"
-          viewport-class="max-h-[inherit] min-h-0 scroll-fade [--scroll-fade-reveal:0.75rem]"
-        >
+      <div class="flex flex-col">
+        <div v-if="showCopy && source" class="flex justify-end border-b border-border/50 p-1">
+          <CopyButton
+            :value="source"
+            tooltip="Copy component with current props"
+            variant="ghost"
+            class="static top-auto right-auto size-7 bg-transparent"
+          />
+        </div>
+
+        <TooltipProvider>
           <div class="flex flex-col p-1.5">
             <template v-if="groupedControls">
               <Collapsible
@@ -62,7 +60,9 @@ const flatControls = computed(() => (isGroupedControls(props.controls) ? null : 
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div class="pt-1">
-                    <div class="flex flex-col gap-2 rounded-[7px] bg-background py-[7px] pr-1.5 pl-2">
+                    <div
+                      class="flex flex-col gap-2 rounded-[7px] bg-background py-[7px] pr-1.5 pl-2"
+                    >
                       <PreviewControlInput
                         v-for="(control, key) in group"
                         :key="key"
@@ -91,8 +91,8 @@ const flatControls = computed(() => (isGroupedControls(props.controls) ? null : 
               />
             </div>
           </div>
-        </DocsScrollArea>
-      </TooltipProvider>
-    </div>
+        </TooltipProvider>
+      </div>
+    </DocsScrollArea>
   </div>
 </template>

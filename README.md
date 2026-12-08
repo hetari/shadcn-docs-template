@@ -34,7 +34,7 @@ Vendoring this app inside a monorepo (pnpm workspaces, shared UI package, and so
 - [Shadcn Vue](https://www.shadcn-vue.com) / [Reka UI](https://reka-ui.com)
 - [Lucide Vue](https://lucide.dev)
 - [Shiki](https://shiki.style)
-- [GSAP](https://gsap.com)
+- [motion-v](https://motion.dev/docs/vue) 
 
 ## 🚀 Getting Started
 

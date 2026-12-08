@@ -1,73 +1,21 @@
 <script lang="ts" setup>
 import { siteConfig } from "~/lib/siteConfig";
+import { useGitHubStars } from "~/lib/useGitHubStars";
 import Skeleton from "./ui/skeleton/Skeleton.vue";
 
-// Cross-reload cache to avoid GitHub unauthenticated rate limits (60 req/hr)
-const CACHE_KEY = "github-stargazers-cache";
-const CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutes
-
-const cached = useLocalStorage<{ count: number; timestamp: number } | null>(
-  CACHE_KEY,
-  null,
-);
-
-const isCacheFresh = computed(() => {
-  return (
-    import.meta.client
-      && Boolean(cached.value && Date.now() - cached.value.timestamp < CACHE_TTL_MS)
-  );
-});
-
-type GitHubRepoMeta = {
-  stargazers_count: number;
-};
-
-const githubApi = siteConfig.links.githubAPI as `${string}://${string}`;
-
-const { data, error } = useFetch<GitHubRepoMeta>(githubApi, {
-  key: "github-stargazers",
-  lazy: true,
-  server: false,
-  enabled: computed(() => Boolean(siteConfig.links.githubAPI) && !isCacheFresh.value),
-  getCachedData(key, nuxtApp) {
-    const mem = nuxtApp.payload.data[key] ?? nuxtApp.static.data[key];
-    if (mem) {
-      return mem;
-    }
-    if (
-      import.meta.client
-        && cached.value
-        && Date.now() - cached.value.timestamp < CACHE_TTL_MS
-    ) {
-      return { stargazers_count: cached.value.count };
-    }
-  },
-  onResponse({ response }) {
-    if (response._data?.stargazers_count != null) {
-      cached.value = {
-        count: response._data.stargazers_count,
-        timestamp: Date.now(),
-      };
-    }
-  },
-});
+const { stars: starCount } = useGitHubStars({ apiUrl: siteConfig.links.githubAPI });
 
 const revealStars = shallowRef(false);
 onNuxtReady(() => {
   revealStars.value = true;
 });
 
-const starCount = computed<number | null>(() => {
+const stars = computed<string | null>(() => {
   if (!revealStars.value)
     return null;
-  return data.value?.stargazers_count ?? cached.value?.count ?? null;
-});
-
-const stars = computed<string | null>(() => {
   const count = starCount.value;
-  if (count !== 0 && !count) {
+  if (count === null)
     return null;
-  }
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k`;
   }
@@ -106,12 +54,6 @@ const stars = computed<string | null>(() => {
         class="text-xs text-muted-foreground tabular-nums"
       >
         {{ stars }}
-      </span>
-      <span
-        v-else-if="revealStars && error"
-        class="text-xs text-muted-foreground tabular-nums"
-      >
-        —
       </span>
       <Skeleton v-else class="h-4 w-8" />
     </NuxtLink>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ScrollAreaRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
+import { ScrollArea } from "@sulaf/ui/components/ui/scroll-area";
 import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 const props = defineProps<
   ScrollAreaRootProps & {
@@ -16,21 +16,44 @@ const props = defineProps<
 
 const delegatedProps = reactiveOmit(props, "class", "viewportClass", "horizontal");
 
-const rootClass = computed(() => cn(props.class));
+const rootClass = computed(() => cn("docs-scroll-area-root", props.class));
 
 const mergedViewportClass = computed(() => cn(props.horizontal && "pb-2.5", props.viewportClass));
+
+const fallbackViewportClass = computed(() =>
+  cn(
+    "size-full min-h-0 rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1",
+    mergedViewportClass.value,
+  ),
+);
+
+/**
+ * Reka ScrollArea is not SSR-safe (overflow measurement). ClientOnly is not enough:
+ * it mounts the real tree in its own onMounted while Nuxt is still isHydrating, so
+ * @nuxt/hints compares pre/post HTML on ScrollArea and reports a false mismatch.
+ */
+const rekaScrollActive = ref(false);
+
+onNuxtReady(() => {
+  rekaScrollActive.value = true;
+});
 </script>
 
 <template>
   <ScrollArea
+    v-if="rekaScrollActive"
     v-bind="delegatedProps"
-    data-docs-scroll-area
     :horizontal="horizontal"
     :class="rootClass"
     :viewport-class="mergedViewportClass"
   >
     <slot />
   </ScrollArea>
+  <div v-else :class="cn('relative overflow-clip', rootClass)">
+    <div :class="fallbackViewportClass">
+      <slot />
+    </div>
+  </div>
 </template>
 
 <style scoped>
@@ -51,8 +74,8 @@ const mergedViewportClass = computed(() => cn(props.horizontal && "pb-2.5", prop
   transition: opacity 150ms ease;
 }
 
-[data-docs-scroll-area]:hover :deep([data-slot="scroll-area-scrollbar"]),
-[data-docs-scroll-area]:focus-within :deep([data-slot="scroll-area-scrollbar"]) {
+.docs-scroll-area-root:hover :deep([data-slot="scroll-area-scrollbar"]),
+.docs-scroll-area-root:focus-within :deep([data-slot="scroll-area-scrollbar"]) {
   opacity: 1;
 }
 

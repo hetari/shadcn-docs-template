@@ -6,6 +6,7 @@ export type Links = {
 
 export type SiteConfig = {
   name: string;
+  description: string;
   url: `https://github.com/${string}`;
   links: Links;
 };
@@ -14,6 +15,7 @@ const repoUrl = "https://github.com/hetari/shadcn-docs-template" satisfies SiteC
 
 export const siteConfig: SiteConfig = {
   name: "shadcn-docs-template",
+  description: "A set of beautifully designed components that you can customize, extend, and build on. Start here then make it your own.",
   url: repoUrl,
   links: {
     github: repoUrl,
