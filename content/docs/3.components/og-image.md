@@ -2,6 +2,9 @@
 title: OgImage (Custom)
 description: A custom Open Graph image component for social media sharing.
 component: true
+links:
+  Nuxt:
+    OG Image: https://nuxtseo.com/docs/og-image/getting-started/introduction
 ---
 
 The `Custom` component (in `OgImage` folder) provides a custom Open Graph image template for social media sharing.

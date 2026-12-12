@@ -2,6 +2,10 @@
 title: SiteConfig
 description: A button component for toggling between fixed and full-width layouts.
 component: true
+links:
+  VueUse:
+    createSharedComposable: https://vueuse.org/shared/createSharedComposable/
+    watchImmediate: https://vueuse.org/shared/watchImmediate/
 ---
 
 The `SiteConfig` component provides a button to toggle between fixed-width and full-width content layouts.

@@ -2,6 +2,9 @@
 title: ModeSwitcher
 description: A button component for toggling between light and dark themes.
 component: true
+links:
+  Nuxt:
+    Color Mode: https://color-mode.nuxtjs.org/
 ---
 
 The `ModeSwitcher` component provides a simple way to toggle between light and dark color modes.

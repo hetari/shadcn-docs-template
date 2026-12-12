@@ -9,4 +9,3 @@ export type {
   ColorPickerSwatchProps,
   ColorPickerTriggerProps,
 } from "./types";
-export { formatColorPickerHex, isColorValue, useColorPickerModel } from "./useColorPicker";

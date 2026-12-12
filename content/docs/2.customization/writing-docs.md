@@ -2,7 +2,10 @@
 title: Writing Documentation
 description: A guide on how to create, structure, and enhance documentation files in this template.
 links:
-  doc: https://content.nuxt.com/
+  Nuxt:
+    Content: https://content.nuxt.com/
+  Lucide:
+    Icons: https://lucide.dev/icons/
 ---
 
 # Writing Documentation
@@ -27,9 +30,9 @@ Every documentation file should start with a YAML frontmatter block. This block 
 ---
 title: My Page Title
 description: A brief description of what this page covers.
-links:
-  doc: https://external-docs.com # Optional: Link to external docs
-  api: https://api-reference.com # Optional: Link to API reference
+links: # Optional: references, grouped by library
+  Library name:
+    Link name: https://external-docs.com
 ---
 ```
 
@@ -39,7 +42,7 @@ links:
 - **`description`**: (Recommended) A subtitle for the page, also used for SEO.
 - **`navigation.title`**: (Optional) A custom concise title to display in the sidebar navigation instead of the page's `<h1>`.
 - **`navigation.icon`**: (Optional) An icon displayed in the sidebar. We use [Lucide Icons](https://lucide.dev/icons) (e.g., `blocks`, `square-play`, `sparkles`).
-- **`links`**: (Optional) Badges displayed at the top for quick access to external resources.
+- **`links`**: (Optional) Reference links shown under the title, grouped by library. See [DocsLinks](/docs/components/docs-links).
 - **`new`**: (Optional) Set to `true` to show a **"New"** badge next to the page.
 - **`beta`**: (Optional) Set to `true` to show a **"Beta"** badge next to the page.
 - **`soon`**: (Optional) Set to `true` to show a **"Soon"** badge next to the page.

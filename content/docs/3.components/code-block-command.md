@@ -2,6 +2,11 @@
 title: CodeBlockCommand
 description: A component that displays code commands with package manager tabs (npm, yarn, pnpm, bun).
 component: true
+links:
+  shadcn-vue:
+    Tabs: https://www.shadcn-vue.com/docs/components/tabs
+  Reka UI:
+    Tabs: https://reka-ui.com/docs/components/tabs
 ---
 
 The `CodeBlockCommand` component automatically converts installation commands to different package managers and displays them in tabs.
@@ -10,7 +15,7 @@ The `CodeBlockCommand` component automatically converts installation commands to
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import CodeBlockCommand from '~/components/CodeBlockCommand.vue'
+import CodeBlockCommand from '~/components/content/CodeBlockCommand.vue'
 </script>
 
 <template>

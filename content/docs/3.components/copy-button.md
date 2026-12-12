@@ -3,6 +3,14 @@ title: CopyButton
 description: A button component that copies text to the clipboard with visual feedback.
 featured: true
 component: true
+links:
+  shadcn-vue:
+    Button: https://www.shadcn-vue.com/docs/components/button
+    Tooltip: https://www.shadcn-vue.com/docs/components/tooltip
+  VueUse:
+    useClipboard: https://vueuse.org/core/useClipboard/
+  Nuxt:
+    useAnnouncer: https://nuxt.com/docs/4.x/api/composables/use-announcer
 ---
 
 ::component-preview

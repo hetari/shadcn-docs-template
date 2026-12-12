@@ -11,10 +11,7 @@ export type DocPageView = {
   title: string;
   description?: string;
   icon?: string;
-  links?: {
-    doc?: string;
-    api?: string;
-  };
+  links?: Record<string, Record<string, string>>;
   lastUpdated?: string;
   rawbody: string;
   toc?: Toc;

@@ -3,6 +3,11 @@ title: DocTabs
 description: A flexible tabbed interface component for displaying content in documentation.
 component: true
 new: true
+links:
+  shadcn-vue:
+    Tabs: https://www.shadcn-vue.com/docs/components/tabs
+  Reka UI:
+    Tabs: https://reka-ui.com/docs/components/tabs
 ---
 
 The `DocTabs` component provides a flexible tabbed interface for displaying content in documentation. It's perfect for showing installation methods, code examples, or any content that needs to be organized in tabs.

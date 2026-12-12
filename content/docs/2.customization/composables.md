@@ -1,6 +1,17 @@
 ---
 title: Composables
 description: Documentation for shared logic and state management composables.
+links:
+  VueUse:
+    createSharedComposable: https://vueuse.org/shared/createSharedComposable/
+    useMemoize: https://vueuse.org/core/useMemoize/
+    refDebounced: https://vueuse.org/shared/refDebounced/
+    watchImmediate: https://vueuse.org/shared/watchImmediate/
+  Nuxt:
+    useState: https://nuxt.com/docs/4.x/api/composables/use-state
+    useCookie: https://nuxt.com/docs/4.x/api/composables/use-cookie
+  Shiki:
+    Docs: https://shiki.style/
 ---
 
 # Composables

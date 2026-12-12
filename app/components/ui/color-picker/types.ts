@@ -1,26 +1,26 @@
-import type { Color, PopoverRootProps } from "reka-ui";
+import type { Color, PopoverContentProps, PopoverRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 
 export type ColorPickerRootProps = PopoverRootProps & {
   /** Controlled hex color (`#rgb`, `#rrggbb`, or `#rrggbbaa`). */
   modelValue?: string;
-  /** Initial color when uncontrolled. */
+  /** Initial color when uncontrolled, and the fallback for an invalid `modelValue`. */
   defaultValue?: string;
   /** Show the alpha channel slider and include alpha in the hex output. */
   withAlpha?: boolean;
+  /** Turn off the trigger and every control in the panel. */
+  disabled?: boolean;
   class?: HTMLAttributes["class"];
 };
 
 export type ColorPickerTriggerProps = {
   class?: HTMLAttributes["class"];
-  /** Hide the hex label on the trigger (swatch only). */
-  hideLabel?: boolean;
   /**
-   * `default` — full-width outline button with swatch and hex.
-   * `swatch` — compact square control (implies `hideLabel`).
+   * `default`: full-width outline button with swatch and hex.
+   * `swatch`: compact square control.
    */
   variant?: "default" | "swatch";
-  /** Accessible name when the hex label is hidden. */
+  /** Accessible name. The current hex is added to it. */
   ariaLabel?: string;
 };
 
@@ -30,13 +30,15 @@ export type ColorPickerSwatchProps = {
   class?: HTMLAttributes["class"];
 };
 
-export type ColorPickerContentProps = {
+// `sticky` is left out: with it, `vue-tsc` in a Nuxt app types the component's props as `never`.
+export type ColorPickerContentProps = Omit<PopoverContentProps, "sticky"> & {
   class?: HTMLAttributes["class"];
   /** Popover content alignment. */
   align?: "start" | "center" | "end";
+  /** Distance in pixels from the trigger. */
   sideOffset?: number;
   /** Hide the header row (large swatch and hex summary). */
   hidePreview?: boolean;
-  /** Hide hex and H/S/L text fields at the bottom. */
+  /** Hide the hex and H/S/L fields. */
   hideFields?: boolean;
 };

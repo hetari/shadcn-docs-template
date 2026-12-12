@@ -47,6 +47,10 @@ const tooltipBarrelTypeShim = fileURLToPath(
   new URL("./app/types/tooltip-barrel-shim.ts", import.meta.url),
 );
 
+const popoverBarrelTypeShim = fileURLToPath(
+  new URL("./app/types/popover-barrel-shim.ts", import.meta.url),
+);
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
@@ -67,6 +71,8 @@ export default defineNuxtConfig({
           "../../app/components/ui/tooltip/index.ts": [tooltipBarrelTypeShim],
           "@/components/ui/tooltip": [tooltipBarrelTypeShim],
           "@/components/ui/tooltip/index": [tooltipBarrelTypeShim],
+          "@/components/ui/popover": [popoverBarrelTypeShim],
+          "@/components/ui/popover/index": [popoverBarrelTypeShim],
         },
       },
     },

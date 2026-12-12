@@ -3,6 +3,16 @@ title: ComponentPreview
 description: Display interactive component previews with source code in your documentation.
 featured: true
 component: true
+links:
+  Motion:
+    Vue component: https://motion.dev/docs/vue-motion-component
+    useReducedMotion: https://motion.dev/docs/vue-use-reduced-motion
+  shadcn-vue:
+    Button: https://www.shadcn-vue.com/docs/components/button
+  VueUse:
+    useMediaQuery: https://vueuse.org/core/useMediaQuery/
+  Animate UI:
+    Docs: https://animate-ui.com/docs
 ---
 
 ::component-preview

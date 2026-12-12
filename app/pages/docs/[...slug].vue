@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AlertCircle, ArrowUpRight, Clock } from "@lucide/vue";
+import { AlertCircle, Clock } from "@lucide/vue";
 
 import { toDocNeighbour, toDocPageView } from "~/lib/docs";
 
@@ -104,30 +104,7 @@ defineOgImage("Custom", {
                 {{ page.description }}
               </p>
             </div>
-            <div v-if="page.links" class="flex items-center space-x-2 pt-4">
-              <Badge v-if="page.links.doc" as-child variant="secondary">
-                <NuxtLink
-                  :to="page.links.doc"
-                  target="_blank"
-                  rel="noreferrer"
-                  external
-                  prefetch-on="interaction"
-                >
-                  Docs <ArrowUpRight />
-                </NuxtLink>
-              </Badge>
-              <Badge v-if="page.links.api" as-child variant="secondary">
-                <NuxtLink
-                  :to="page.links.api"
-                  target="_blank"
-                  rel="noreferrer"
-                  external
-                  prefetch-on="interaction"
-                >
-                  API Reference <ArrowUpRight />
-                </NuxtLink>
-              </Badge>
-            </div>
+            <DocsLinks v-if="page.links" :links="page.links" class="pt-4" />
           </div>
 
           <NuxtErrorBoundary>

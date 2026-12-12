@@ -3,6 +3,15 @@ title: CommandMenu
 description: A command palette component for searching documentation, navigating pages, and executing commands.
 featured: true
 component: true
+links:
+  shadcn-vue:
+    Command: https://www.shadcn-vue.com/docs/components/command
+    Dialog: https://www.shadcn-vue.com/docs/components/dialog
+  Reka UI:
+    Dialog: https://reka-ui.com/docs/components/dialog
+    Listbox: https://reka-ui.com/docs/components/listbox
+  VueUse:
+    useClipboard: https://vueuse.org/core/useClipboard/
 ---
 
 The `CommandMenu` component provides a powerful command palette interface (similar to VS Code's command palette) that allows users to search documentation, navigate pages, and execute commands quickly.

@@ -2,6 +2,11 @@
 title: DocsSidebar
 description: A sidebar component for documentation navigation with sections and page links.
 component: true
+links:
+  shadcn-vue:
+    Sidebar: https://www.shadcn-vue.com/docs/components/sidebar
+  Nuxt:
+    Content navigation: https://content.nuxt.com/docs/utils/query-collection-navigation
 ---
 
 The `DocsSidebar` component provides a navigation sidebar for documentation pages with a pinned group and one group for each content folder.

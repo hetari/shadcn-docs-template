@@ -2,6 +2,11 @@
 title: DocsTableOfContents
 description: A table of contents component that automatically generates from page headings with active section highlighting.
 component: true
+links:
+  shadcn-vue:
+    Dropdown Menu: https://www.shadcn-vue.com/docs/components/dropdown-menu
+  MDN:
+    IntersectionObserver: https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver
 ---
 
 The `DocsTableOfContents` component automatically generates a table of contents from the headings in your documentation page and highlights the currently visible section.

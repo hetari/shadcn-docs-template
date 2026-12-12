@@ -3,6 +3,11 @@ title: Callout
 description: Displays a callout or alert box for important information, warnings, tips, and more.
 featured: true
 component: true
+links:
+  shadcn-vue:
+    Alert: https://www.shadcn-vue.com/docs/components/alert
+  Lucide:
+    Icons: https://lucide.dev/icons/
 ---
 
 ::component-preview

@@ -1,23 +1,12 @@
 import type { Color } from "reka-ui";
 import type { MaybeRefOrGetter, Ref } from "vue";
 import { colorToString, isValidColor, normalizeColor } from "reka-ui";
-import { computed, ref, toValue, watch } from "vue";
+import { computed, shallowRef, toValue, watch } from "vue";
 
+/** `#rrggbb`, or `#rrggbbaa` when `withAlpha` is on and the color is not opaque. */
 export function formatColorPickerHex(color: Color, withAlpha: boolean): string {
-  const raw = colorToString(color, "hex");
-  if (!withAlpha) {
-    return raw.length === 9 ? raw.slice(0, 7) : raw;
-  }
-  const alpha = color.alpha ?? 1;
-  if (alpha >= 1) {
-    return raw.length === 9 ? raw.slice(0, 7) : raw;
-  }
-  return raw.length === 9 ? raw : `${raw}${toHexAlphaByte(alpha)}`;
-}
-
-function toHexAlphaByte(alpha: number): string {
-  const byte = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
-  return byte.toString(16).padStart(2, "0");
+  const hex = colorToString(color, "hex");
+  return withAlpha ? hex : hex.slice(0, 7);
 }
 
 export function useColorPickerModel(
@@ -25,39 +14,26 @@ export function useColorPickerModel(
   defaultValue: string,
   withAlpha: MaybeRefOrGetter<boolean> = false,
 ) {
-  const color = ref<Color>(normalizeColor(model.value ?? defaultValue));
+  // Reka throws on a string it cannot parse, such as "" from an empty form field.
+  const start = [model.value ?? "", defaultValue].find(isValidColor) ?? "#000000";
+  const color = shallowRef<Color>(normalizeColor(start));
 
   const hex = computed(() => formatColorPickerHex(color.value, toValue(withAlpha)));
 
-  watch(model, (external) => {
-    if (external === undefined || external === hex.value)
-      return;
-    if (!isColorValue(external))
-      return;
-    color.value = normalizeColor(external);
+  watch(model, (value) => {
+    if (value && value !== hex.value && isValidColor(value))
+      color.value = normalizeColor(value);
   });
 
   function commitColor(next: Color) {
     color.value = next;
-    const nextHex = formatColorPickerHex(next, toValue(withAlpha));
-    if (model.value !== nextHex)
-      model.value = nextHex;
+    model.value = hex.value;
   }
 
   function commitHex(value: string) {
-    if (!isColorValue(value))
-      return;
-    const normalized = normalizeColor(value);
-    color.value = normalized;
-    const nextHex = formatColorPickerHex(normalized, toValue(withAlpha));
-    if (model.value !== nextHex)
-      model.value = nextHex;
+    if (isValidColor(value))
+      commitColor(normalizeColor(value));
   }
 
   return { color, hex, commitColor, commitHex };
-}
-
-/** True when Reka UI can parse `value` (`#rgb`, `rgb()`, `hsl()`, or `hsb()`). */
-export function isColorValue(value: string): boolean {
-  return isValidColor(value);
 }

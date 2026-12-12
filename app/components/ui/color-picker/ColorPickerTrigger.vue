@@ -1,25 +1,25 @@
 <script setup lang="ts">
 import { cn } from "cn";
-import { computed, inject, toValue } from "vue";
+import { computed } from "vue";
 import { Button } from "@/components/ui/button";
 import { PopoverTrigger } from "@/components/ui/popover";
 
 import type { ColorPickerTriggerProps } from "./types";
 import ColorPickerSwatch from "./ColorPickerSwatch.vue";
-import { colorPickerContextKey } from "./context";
+import { injectColorPickerContext } from "./context";
 
 const props = withDefaults(defineProps<ColorPickerTriggerProps>(), {
-  hideLabel: false,
   variant: "default",
-  ariaLabel: "Pick color",
 });
 
-const context = inject(colorPickerContextKey);
-if (!context) {
-  throw new Error("ColorPickerTrigger must be used inside ColorPicker");
-}
+const { hex, disabled } = injectColorPickerContext();
 
-const swatchOnly = computed(() => props.variant === "swatch" || props.hideLabel);
+// The default button already shows the hex, so it only needs a name when you give one.
+const accessibleName = computed(() => {
+  if (!props.ariaLabel && props.variant !== "swatch")
+    return undefined;
+  return `${props.ariaLabel || "Pick color"}, current ${hex.value}`;
+});
 </script>
 
 <template>
@@ -28,7 +28,8 @@ const swatchOnly = computed(() => props.variant === "swatch" || props.hideLabel)
       type="button"
       variant="outline"
       data-slot="color-picker-trigger"
-      :aria-label="swatchOnly ? `${props.ariaLabel}, current ${toValue(context.hex)}` : undefined"
+      :disabled="disabled"
+      :aria-label="accessibleName"
       :class="
         cn(
           props.variant === 'swatch'
@@ -39,10 +40,10 @@ const swatchOnly = computed(() => props.variant === "swatch" || props.hideLabel)
       "
     >
       <ColorPickerSwatch
-        :color="toValue(context.hex)"
+        :color="hex"
         :class="props.variant === 'swatch' ? 'size-full rounded-[inherit]' : 'size-4'"
       />
-      <span v-if="!swatchOnly" class="truncate">{{ toValue(context.hex) }}</span>
+      <span v-if="props.variant !== 'swatch'" class="truncate">{{ hex }}</span>
     </Button>
   </PopoverTrigger>
 </template>

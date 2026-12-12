@@ -2,6 +2,9 @@
 title: CommandMenuKbd
 description: A keyboard shortcut badge component for displaying keyboard shortcuts in the command menu footer.
 component: true
+links:
+  shadcn-vue:
+    Kbd: https://www.shadcn-vue.com/docs/components/kbd
 ---
 
 The `CommandMenuKbd` component renders keyboard shortcut badges (like ⌘ K) in the command menu footer.

@@ -2,6 +2,10 @@
 title: LucideIcon
 description: A wrapper component for Lucide icons that supports multiple naming conventions.
 component: true
+links:
+  Lucide:
+    Icons: https://lucide.dev/icons/
+    Vue package: https://lucide.dev/guide/vue
 ---
 
 The `LucideIcon` component provides a flexible way to use Lucide icons with support for different naming conventions.

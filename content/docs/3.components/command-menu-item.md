@@ -2,6 +2,14 @@
 title: CommandMenuItem
 description: A menu item component for the command menu with visibility filtering and highlight detection.
 component: true
+links:
+  shadcn-vue:
+    Command: https://www.shadcn-vue.com/docs/components/command
+  Reka UI:
+    Listbox: https://reka-ui.com/docs/components/listbox
+  VueUse:
+    useMutationObserver: https://vueuse.org/core/useMutationObserver/
+    reactiveOmit: https://vueuse.org/shared/reactiveOmit/
 ---
 
 The `CommandMenuItem` component is a specialized menu item for use within the `CommandMenu` component.

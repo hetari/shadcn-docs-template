@@ -2,6 +2,11 @@
 title: MobileNav
 description: Mobile navigation component with hamburger menu and full-screen overlay.
 component: true
+links:
+  shadcn-vue:
+    Popover: https://www.shadcn-vue.com/docs/components/popover
+  Reka UI:
+    Popover: https://reka-ui.com/docs/components/popover
 ---
 
 The `MobileNav` component provides a mobile-friendly navigation menu with a hamburger button and full-screen overlay.

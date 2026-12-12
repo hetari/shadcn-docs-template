@@ -41,8 +41,7 @@ import {
   UNICODE_ESCAPE_HEX_RE,
 } from "~~/shared/regexp/preview/literals";
 import { WHITESPACE_CHAR_RE } from "~~/shared/regexp/text";
-import { colorToString, parseColor } from "reka-ui";
-import { isColorValue } from "@/components/ui/color-picker/useColorPicker";
+import { colorToString, isValidColor, parseColor } from "reka-ui";
 
 import type { ControlValue, FlatControls, PreviewControl } from "./preview-controls-model";
 
@@ -1341,16 +1340,16 @@ function cssVarColorFallback(value: string): string | null {
 }
 
 function pickerHex(value: string): string | null {
-  if (isColorValue(value))
+  if (isValidColor(value))
     return colorToString(parseColor(value));
   const fallback = cssVarColorFallback(value);
-  if (fallback && isColorValue(fallback))
+  if (fallback && isValidColor(fallback))
     return colorToString(parseColor(fallback));
   return null;
 }
 
 function colorLeafSupplied(value: string): boolean {
-  return isColorValue(value);
+  return isValidColor(value);
 }
 
 function colorLeaves(

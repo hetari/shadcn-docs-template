@@ -1,4 +1,4 @@
-import { useLocalStorage } from "@vueuse/core";
+import { useLocalStorage, useMounted } from "@vueuse/core";
 import { useAsyncData, useRuntimeConfig } from "nuxt/app";
 import { computed, watch } from "vue";
 
@@ -96,7 +96,13 @@ export function useGitHubStars(options: UseGitHubStarsOptions) {
     },
   );
 
+  // The server has no localStorage, so the first client render must not use it either.
+  const mounted = useMounted();
+
   const stars = computed(() => {
+    if (!mounted.value)
+      return null;
+
     const fromData = data.value?.stars;
     if (typeof fromData === "number")
       return fromData;

@@ -2,6 +2,12 @@
 title: DocsCopyPage
 description: A component for copying page content and opening pages in external tools like ChatGPT, Claude, or viewing as Markdown.
 component: true
+links:
+  shadcn-vue:
+    Dropdown Menu: https://www.shadcn-vue.com/docs/components/dropdown-menu
+    Popover: https://www.shadcn-vue.com/docs/components/popover
+  VueUse:
+    useClipboard: https://vueuse.org/core/useClipboard/
 ---
 
 The `DocsCopyPage` component provides a button with dropdown menu for copying page content and opening it in external AI tools.

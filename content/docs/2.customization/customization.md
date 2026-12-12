@@ -1,6 +1,11 @@
 ---
 title: Customizing the Template
 description: How to change this template to make it yours.
+links:
+  Lucide:
+    Icons: https://lucide.dev/icons/
+  Nuxt:
+    Content: https://content.nuxt.com/
 ---
 
 This guide walks you through every touchpoint you need to personalize this template — from navigation links to the command menu search palette.

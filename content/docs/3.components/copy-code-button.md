@@ -2,6 +2,12 @@
 title: CopyCodeButton
 description: A button component for copying code with drawer and dialog variants for different screen sizes.
 component: true
+links:
+  shadcn-vue:
+    Drawer: https://www.shadcn-vue.com/docs/components/drawer
+    Dialog: https://www.shadcn-vue.com/docs/components/dialog
+  Vaul Vue:
+    Repository: https://github.com/unovue/vaul-vue
 ---
 
 The `CopyCodeButton` component provides a responsive way to copy code, showing a drawer on mobile and a dialog on desktop.

@@ -1,11 +1,23 @@
 ---
 title: MDC Components
 description: Documentation for displaying interactive components and source code using MDC components in Markdown.
+links:
+  Nuxt:
+    MDC syntax: https://content.nuxt.com/docs/files/markdown
 ---
 
 # MDC Components
 
 This document covers the main custom MDC `(Markdown Components)` used in this template to display component previews, source code, and page lists.
+
+## Where Components Go
+
+| Folder | What goes there |
+| --- | --- |
+| `app/components/content/` | Components that you write in Markdown, such as `::callout`, and the `Prose*` overrides for Markdown elements. They are registered globally. |
+| `app/components/` | All other components: the site layout, and the parts that other components use inside. |
+
+A component that only another component uses does not go in `content/`, even if that other component is in `content/`.
 
 ## ComponentPreview
 
@@ -65,7 +77,7 @@ The `<ComponentSource>` block (or `::component-source` in Markdown) loads and di
 ### File location
 
 - Loader: `app/components/content/ComponentSource.vue`
-- Reveal UI: `app/components/content/RevealableCodePreview.vue`
+- Reveal UI: `app/components/RevealableCodePreview.vue`
 - Resolution helper: `app/lib/resolve-component-source-code.ts`
 
 ### Props

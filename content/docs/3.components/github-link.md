@@ -2,6 +2,13 @@
 title: GitHubLink
 description: A button component that links to your GitHub repository and displays the star count.
 component: true
+links:
+  Nuxt:
+    useAsyncData: https://nuxt.com/docs/4.x/api/composables/use-async-data
+  VueUse:
+    useLocalStorage: https://vueuse.org/core/useLocalStorage/
+  GitHub:
+    REST repositories: https://docs.github.com/en/rest/repos/repos
 ---
 
 The `GitHubLink` component displays a link to your GitHub repository with a live star count.

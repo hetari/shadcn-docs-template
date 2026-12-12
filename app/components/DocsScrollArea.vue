@@ -73,8 +73,20 @@ onNuxtReady(() => {
 /* Reka hides native scrollbars; reveal custom bars while the pointer is over the area. */
 :deep([data-slot="scroll-area-scrollbar"]) {
   z-index: 10;
+  border: 0;
   opacity: 0;
   transition: opacity 150ms ease;
+}
+
+/* A thin thumb, inset from the edges so it clears rounded corners. */
+:deep([data-slot="scroll-area-scrollbar"][data-orientation="vertical"]) {
+  width: 0.5rem;
+  padding: 0.375rem 0.125rem;
+}
+
+:deep([data-slot="scroll-area-scrollbar"][data-orientation="horizontal"]) {
+  height: 0.5rem;
+  padding: 0.125rem 0.375rem;
 }
 
 .docs-scroll-area-root:hover :deep([data-slot="scroll-area-scrollbar"]),
@@ -83,6 +95,19 @@ onNuxtReady(() => {
 }
 
 :deep([data-slot="scroll-area-thumb"]) {
-  background-color: color-mix(in oklab, var(--foreground) 25%, transparent) !important;
+  background-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+  transition: background-color 150ms ease;
+}
+
+:deep([data-slot="scroll-area-scrollbar"]:hover [data-slot="scroll-area-thumb"]),
+:deep([data-slot="scroll-area-thumb"]:active) {
+  background-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :deep([data-slot="scroll-area-scrollbar"]),
+  :deep([data-slot="scroll-area-thumb"]) {
+    transition: none;
+  }
 }
 </style>

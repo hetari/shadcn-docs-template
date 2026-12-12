@@ -3,6 +3,9 @@ title: NavBadge
 description: The "New", "Beta", and "Soon" badge shown next to menu items, and how to add your own.
 component: true
 new: true
+links:
+  shadcn-vue:
+    Badge: https://www.shadcn-vue.com/docs/components/badge
 ---
 
 The `NavBadge` component shows the status of a page or group. The desktop sidebar, mobile menu, and `ComponentsList` use it.

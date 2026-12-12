@@ -10,12 +10,8 @@ export default defineContentConfig({
       },
       schema: z.object({
         rawbody: z.string().optional(),
-        links: z
-          .object({
-            doc: z.string().optional(),
-            api: z.string().optional(),
-          })
-          .optional(),
+        // Library → name → URL, grouped by library under the page title.
+        links: z.record(z.string(), z.record(z.string(), z.string())).optional(),
         new: z.boolean().optional(),
         soon: z.boolean().optional(),
         hide: z.boolean().optional(),
