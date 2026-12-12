@@ -10,9 +10,9 @@ The `PageHeader` component provides a container for page hero sections with cent
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { PageHeader } from '@/components/PageHeader'
-import { PageHeaderHeading } from '@/components/PageHeaderHeading'
-import { PageHeaderDescription } from '@/components/PageHeaderDescription'
+import PageHeader from '~/components/PageHeader.vue'
+import PageHeaderHeading from '~/components/PageHeaderHeading.vue'
+import PageHeaderDescription from '~/components/PageHeaderDescription.vue'
 </script>
 
 <template>
@@ -92,7 +92,7 @@ The description component for subtitles:
 
 **Styling:**
 - Responsive text sizes (text-base on mobile, sm:text-lg)
-- Muted foreground color
+- Foreground color
 - Text balance
 - Max width constraint
 

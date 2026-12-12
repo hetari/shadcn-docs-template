@@ -10,7 +10,7 @@ The `CodeBlockCommand` component automatically converts installation commands to
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { CodeBlockCommand } from '@/components/CodeBlockCommand'
+import CodeBlockCommand from '~/components/CodeBlockCommand.vue'
 </script>
 
 <template>

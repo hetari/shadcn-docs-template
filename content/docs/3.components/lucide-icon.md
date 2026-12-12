@@ -10,7 +10,7 @@ The `LucideIcon` component provides a flexible way to use Lucide icons with supp
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { LucideIcon } from '@/components/LucideIcon'
+import LucideIcon from '~/components/LucideIcon.vue'
 </script>
 
 <template>

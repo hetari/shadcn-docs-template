@@ -44,6 +44,10 @@ _Avoid_: Components path, package root
 A directory, relative to the docs app, whose files for one component folder are the manual-install steps.
 _Avoid_: UI root, registry root
 
-**Flat demo**:
-A demo whose template is only props and slot text.
-_Avoid_: Simple demo, basic demo
+**Controls**:
+The fields in the customize panel, one for each typed prop that a demo declares.
+_Avoid_: Knobs, customize groups
+
+**Pinned group**:
+The first menu group, which lists chosen pages ahead of the content folders.
+_Avoid_: Sections list, quick links

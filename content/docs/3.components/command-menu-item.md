@@ -10,7 +10,7 @@ The `CommandMenuItem` component is a specialized menu item for use within the `C
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { CommandMenuItem } from '@/components/CommandMenuItem'
+import CommandMenuItem from '~/components/CommandMenuItem.vue'
 </script>
 
 <template>

@@ -10,7 +10,7 @@ The `SiteConfig` component provides a button to toggle between fixed-width and f
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { SiteConfig } from '@/components/SiteConfig'
+import SiteConfig from '~/components/SiteConfig.vue'
 </script>
 
 <template>

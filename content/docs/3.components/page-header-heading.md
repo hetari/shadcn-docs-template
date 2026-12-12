@@ -10,7 +10,7 @@ The `PageHeaderHeading` component provides styled heading text for page headers.
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { PageHeaderHeading } from '@/components/PageHeaderHeading'
+import PageHeaderHeading from '~/components/PageHeaderHeading.vue'
 </script>
 
 <template>

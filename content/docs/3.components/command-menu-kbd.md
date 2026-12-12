@@ -10,7 +10,7 @@ The `CommandMenuKbd` component renders keyboard shortcut badges (like ⌘ K) in 
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { CommandMenuKbd } from '@/components/CommandMenuKbd'
+import CommandMenuKbd from '~/components/CommandMenuKbd.vue'
 </script>
 
 <template>

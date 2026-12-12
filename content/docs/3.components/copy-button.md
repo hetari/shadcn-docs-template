@@ -18,7 +18,7 @@ The `CopyButton` component provides a convenient way to copy text to the clipboa
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { CopyButton } from '@/components/CopyButton'
+import CopyButton from '~/components/CopyButton.vue'
 </script>
 
 <template>

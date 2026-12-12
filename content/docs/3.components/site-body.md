@@ -10,7 +10,7 @@ The `SiteBody` component provides the root container for your site with global s
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { SiteBody } from '@/components/SiteBody'
+import SiteBody from '~/components/SiteBody.vue'
 </script>
 
 <template>

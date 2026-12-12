@@ -10,7 +10,7 @@ The `PageHeaderDescription` component provides styled description text for page 
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { PageHeaderDescription } from '@/components/PageHeaderDescription'
+import PageHeaderDescription from '~/components/PageHeaderDescription.vue'
 </script>
 
 <template>

@@ -5,7 +5,7 @@ description: Documentation for shared logic and state management composables.
 
 # Composables
 
-The template includes several composables to handle shared logic across the application. These composables provide reusable functionality for platform detection, navigation, user preferences, search, and color management.
+The template includes several composables to handle shared logic across the application. These composables provide reusable functionality for platform detection, navigation, live previews, code highlighting, user preferences, search, and color management.
 
 ## useIsMac
 
@@ -36,28 +36,56 @@ Manages the transformation of Nuxt Content collections into a structured navigat
   - `page`: Standard documentation pages.
 - **Filtering**: Specifically processes the `docs` stem.
 
-The `NavigationItem` type it returns lives in `app/lib/navigation.ts`, not in this file — it's the same type used by `DocsSidebar`, `MobileNav`, `CommandMenu`, and `useSidebarSections`, so there's one navigation shape instead of one per consumer.
+The `NavigationItem` type it returns lives in `app/lib/navigation.ts`, not in this file — it's the same type used by the navigation helpers and menus, so there is one navigation shape.
 
 ---
 
-## useSidebarSections
+## useNavGroups
 
-**File:** `app/composables/useSidebarSections.ts`
+**File:** `app/composables/useNavGroups.ts`
 
-Shapes a content navigation root into the two groups every nav surface renders: `rootPages` (optional pinned links) and `folderGroups` (the content tree). `DocsSidebar.vue` (desktop) and `MobileNav.vue` (mobile) both call this instead of each defining their own near-identical computeds, so the two surfaces can't drift out of sync.
-
-### API
-- `useSidebarSections(root: () => NavigationItem | undefined)`
-  - `root`: Getter returning the root navigation item from `useNavigation()`.
-
-### Returns
-- `sectionsLabel`: Reactive string label for pinned quick links (defaults to `SIDEBAR_SECTIONS_LABEL`, e.g., `"Sections"` or `"Quick Links"`).
-- `rootPages`: The top-level section pills, populated from `NAV_SECTIONS` and enriched recursively with icons and badges from matching pages in the content tree.
-- `folderGroups`: The folders below them, excluding titles in `SIDEBAR_EXCLUDED_SECTIONS`, paths in `SIDEBAR_EXCLUDED_PAGES`, and automatically omitting any pages already pinned in `rootPages` to prevent duplicate links.
+Returns the menu groups. The desktop sidebar, mobile menu, command menu, and `ComponentsList` all call it, so they always show the same pages. The grouping rules are in `buildNavGroups()` in `app/lib/navigation.ts`.
 
 ```ts
-const { sectionsLabel, rootPages, folderGroups } = useSidebarSections(() => tree.value)
+const groups = await useNavGroups(); // ComputedRef<NavGroup[]>
 ```
+
+A `NavGroup` has `title`, `icon`, `soon`, and `items`.
+
+---
+
+## usePreviewControls
+
+**File:** `app/composables/usePreviewControls.ts`
+
+Holds the customize panel state for one preview. It reads the demo source once, before the first render, and finds the controls from the demo's `defineProps`.
+
+- **Options**: `enabled`, `resolvedPath`, and `values`
+- **Returns**: `controls`, `controlsOpen`, `hasControls`, `props`, `setControl`, `resetControls`, and `toggleControlsPanel`
+
+---
+
+## useOwnIds
+
+**File:** `app/composables/useOwnIds.ts`
+
+Gives elements inside a container unique ids when the same id is elsewhere on the page. Two previews of one demo then do not share labels or ARIA links.
+
+---
+
+## useDocsHighlightedLines
+
+**File:** `app/composables/useDocsHighlightedLines.ts`
+
+Highlights code with Shiki for docs code blocks. It returns `lines` and `primeSsrLines()`. Call `primeSsrLines()` on the server and during hydration, so the highlighted markup matches.
+
+---
+
+## useGitHubStars
+
+**File:** `app/lib/useGitHubStars.ts`
+
+Gets the star count from the GitHub API in the browser. It keeps the count in `localStorage` for 30 minutes, and uses the stored count when a request fails. Set `NUXT_PUBLIC_GITHUB_REPO` (`owner/repo`) to use a different repository.
 
 ---
 

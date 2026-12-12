@@ -16,7 +16,7 @@ description: A basic callout
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { Callout } from '@/components/content/Callout'
+import Callout from '~/components/content/Callout.vue'
 </script>
 
 <template>

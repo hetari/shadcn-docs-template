@@ -10,7 +10,7 @@ The `DocsTableOfContents` component automatically generates a table of contents 
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { DocsTableOfContents } from '@/components/DocsTableOfContents'
+import DocsTableOfContents from '~/components/DocsTableOfContents.vue'
 import type { Toc } from '@nuxt/content'
 
 const toc: Toc = {
@@ -75,11 +75,9 @@ The component automatically highlights the currently visible section using `Inte
 
 ### Flattened Structure
 
-The component flattens the TOC structure to show all headings in a single list:
+The component shows all heading levels in one list. Deeper headings have more indent.
 
-- Main headings (h2)
-- Direct children (h3, h4) shown inline
-- Proper indentation based on depth
+The list scrolls by itself to keep the active heading visible.
 
 ### Smooth Scrolling
 
@@ -118,11 +116,11 @@ Clicking a TOC item smoothly scrolls to the corresponding heading using anchor l
 
 The component uses Tailwind classes for styling:
 
-- Different padding for different depths (`data-[depth=3]:pl-4`)
+- Different indent for each depth (`tocLinkIndentClass` in `app/lib/flatten-toc-links.ts`)
 - Active state styling (`data-[active=true]:text-foreground`)
 - Hover effects
 - Responsive visibility
 
 ### Intersection Observer
 
-The component uses VueUse's `useIntersectionObserver` to track visible headings. You can customize the `rootMargin` in the component if needed.
+The component uses the browser `IntersectionObserver` to track headings. Change the `rootMargin` in the component if you need to.

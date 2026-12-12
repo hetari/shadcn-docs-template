@@ -4,7 +4,7 @@ status: accepted
 
 # Literal globs for preview files
 
-Vite accepts only string literals in `import.meta.glob`. Adopters still keep demos and primitive components outside `app/components`. The template reads demo roots and UI roots from `nuxt.config` when the dev server or build starts, and generates a module where those directories are literal glob arguments. `usePreviewCustomize` imports that module. Adopters do not edit it, and they do not edit `usePreviewCustomize`.
+Vite accepts only string literals in `import.meta.glob`. Adopters still keep demos and primitive components outside `app/components`. The template reads demo roots and UI roots from `nuxt.config` when the dev server or build starts, and generates a module where those directories are literal glob arguments. `ComponentPreview` and `usePreviewControls` import that module. Adopters do not edit any of them.
 
 Changing a root takes effect after a restart.
 

@@ -8,15 +8,17 @@ The `Custom` component (in `OgImage` folder) provides a custom Open Graph image 
 
 ## Usage
 
-This component is used by Nuxt OG Image module. Configure in `nuxt.config.ts`:
+The Nuxt OG Image module renders this component with Takumi. The docs page selects it:
 
-```typescript
-export default defineNuxtConfig({
-  ogImage: {
-    component: 'OgImage/Custom',
-  },
+```ts
+// app/pages/docs/[...slug].vue
+defineOgImage("Custom", {
+  title: () => page.value?.title,
+  description: () => page.value?.description,
 })
 ```
+
+The image size is set in `ogImage.defaults` in `nuxt.config.ts`.
 
 ## Features
 
@@ -43,7 +45,7 @@ export default defineNuxtConfig({
 
 ## Customization
 
-Edit `app/components/OgImage/Custom.vue` to customize:
+Edit `app/components/OgImage/Custom.takumi.vue` to customize:
 
 - Colors and backgrounds
 - Layout and spacing

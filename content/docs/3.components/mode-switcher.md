@@ -10,7 +10,7 @@ The `ModeSwitcher` component provides a simple way to toggle between light and d
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { ModeSwitcher } from '@/components/ModeSwitcher'
+import ModeSwitcher from '~/components/ModeSwitcher.vue'
 </script>
 
 <template>

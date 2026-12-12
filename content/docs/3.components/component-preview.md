@@ -7,7 +7,7 @@ component: true
 
 ::component-preview
 ---
-name: ButtonDemo
+name: ButtonPropsDemo
 description: A component preview example
 customize: true
 replay: true
@@ -43,9 +43,9 @@ The `ComponentPreview` component automatically:
 1. **Resolves a content name** through configured **demo roots**, then **UI roots** (standalone defaults: `app/components/demo`, then `app/components/ui`). Monorepo adopters set `sources` in `nuxt.config.ts`; see [ADOPTERS.md](https://github.com/hetari/shadcn-docs-template/blob/main/ADOPTERS.md).
 2. **Renders** the first matching Vue file interactively
 3. **Loads source** for the code tab through the server source API and rewrites import prefixes when `sources.display` is configured
-4. **Shows customize controls** only for a flat demo (see limitations below); **`replay`** still remounts the preview when controls stay hidden
+4. **Shows customize controls** for the props that the demo file declares, when `customize` is set
 
-The live preview at the top of this page uses **`ButtonDemo`** from the default demo root.
+The live preview at the top of this page uses **`ButtonPropsDemo`** from the default demo root.
 
 ## Examples
 
@@ -85,34 +85,84 @@ replay: true
 
 ### Customize props
 
-`customize` adds the controls button and a live prop panel (inspired by [animate-ui preview frames](https://github.com/imskyleen/animate-ui/tree/main/apps/v2/components/docs)). The preview keeps the demo layout. Each child component gets its own group, and the control matches the prop type: dropdown for variants, switch for booleans, slider for numbers, and a text input for strings.
+`customize` adds a controls button and a live prop panel (inspired by [animate-ui preview frames](https://github.com/imskyleen/animate-ui/tree/main/apps/v2/components/docs)).
 
-Grouped controls appear only when the preview can reconstruct the demo template from source. Named slots (for example `#title`), dynamic directives such as `v-if`, and scoped styles keep the original preview and hide grouped controls even when no other limitation applies.
+The controls come from the **demo file's own `defineProps`**. The preview does not read the demo template or the props of child components. So declare the props on the demo, and bind them to the component inside it. A demo without typed props has no controls button.
 
-The panel opens with a strong ease-out and closes with a shorter ease-in. On desktop the panel width animates. On small screens the panel height animates.
+```vue [app/components/demo/ButtonPropsDemo.vue] showLineNumbers
+<script setup lang="ts">
+// Keep this path relative: the preview follows it to read the cva variant options.
+import type { ButtonVariants } from "../ui/button";
 
-::component-preview
----
-name: ButtonDemo
-customize: true
-customizeSlot: Button
----
-::
+type Props = {
+  variant?: ButtonVariants["variant"];
+  size?: ButtonVariants["size"];
+  label?: string;
+  disabled?: boolean;
+};
 
-Pass both props when a demo needs replay and live props. `values` sets the initial control state. A bare key applies to every matching group. `Button.variant` targets one group.
+withDefaults(defineProps<Props>(), {
+  variant: "outline",
+  size: "default",
+  label: "Button",
+  disabled: false,
+});
+</script>
+
+<template>
+  <Button :variant :size :disabled>
+    {{ label }}
+  </Button>
+</template>
+```
 
 ```md
 ::component-preview
 ---
-name: ButtonDemo
+name: ButtonPropsDemo
 customize: true
 replay: true
-customizeSlot: Button
 values:
-  Button.variant: outline
+  variant: secondary
 ---
 ::
 ```
+
+::component-preview
+---
+name: ButtonPropsDemo
+customize: true
+values:
+  variant: secondary
+---
+::
+
+The control depends on the prop type:
+
+| Prop type | Control |
+| --- | --- |
+| String literal union, or `XVariants["name"]` from `cva` | Dropdown |
+| `boolean` | Switch |
+| `number` | Slider with a number input |
+| `string` | Text input |
+| Reka UI `Color`, or a type that contains it | Color swatches, one for each color in the default value |
+
+Function and object props get no control. The same is true for `id`, `class`, `style`, `key`, `ref`, `as`, `asChild` and `modelValue`.
+
+The initial value comes from `withDefaults`, then from the `cva` `defaultVariants`. The reset button restores the initial values.
+
+To set the range of a number slider, add `@preview` to the JSDoc of an interface member:
+
+```ts
+interface Props {
+  /** @preview min=0 max=1 step=0.05 */
+  opacity?: number;
+}
+```
+
+Type imports must be relative `import type` statements. Put shared types in `types.ts`, `index.ts` or `variants.ts` inside a configured root.
+
+The panel opens and closes with a spring. On desktop the panel width animates. On small screens the panel height animates. The animation is off when the reader prefers reduced motion.
 
 ### Hide Code
 
@@ -144,23 +194,15 @@ revealable: false
 
 ## Component Resolution
 
-Resolution uses **content names**, not paths. For each **demo root** (in list order), then each **UI root** (in list order), the preview tries:
+Resolution uses **content names**, not paths. The preview and the code tab use the same list, and the first file that exists wins:
 
-**Demo roots**
+1. For each **demo root**: `{demoRoot}/{name}.vue`, then `{demoRoot}/{name}/index.vue`
+2. For each **UI root**: `{uiRoot}/{lowercase(name)}/{name}.vue`, then `{uiRoot}/{name}.vue`
+3. For each **demo root**: `{demoRoot}/{name}Demo.vue`
 
-1. `{demoRoot}/{name}.vue`
-2. `{demoRoot}/{name}/index.vue`
+A name may contain slashes. For example, `border-beam/basic` resolves to `{demoRoot}/border-beam/basic.vue`. With the default roots, `Button` resolves to `app/components/ui/button/Button.vue`.
 
-A name may contain slashes—for example `border-beam/basic` resolves to `{demoRoot}/border-beam/basic.vue`.
-
-**UI roots** (with `name` lowercased for the folder segment)
-
-3. `{uiRoot}/{lowercase(name)}/{name}.vue` — e.g. `Button` → `app/components/ui/button/Button.vue`
-4. `{uiRoot}/{name}.vue`
-
-The **code tab** adds one more demo-root candidate: `{demoRoot}/{name}Demo.vue` (so a short name like `ButtonDemo` can still surface a `ButtonDemoDemo.vue` file when present). The interactive preview does **not** use the `Demo.vue` suffix—only the two demo paths above plus the two UI paths.
-
-With no `sources` block, `ButtonDemo` resolves to `app/components/demo/ButtonDemo.vue`. A missing name shows the existing “component not found” preview.
+With no `sources` block, `ButtonDemo` resolves to `app/components/demo/ButtonDemo.vue`. A missing name shows a "not found" message.
 
 ## API Reference
 
@@ -173,11 +215,9 @@ With no `sources` block, `ButtonDemo` resolves to `app/components/demo/ButtonDem
 | `description` | `string`                      | `undefined` | An optional description for the component                         |
 | `hideCode`    | `boolean`                     | `false`     | If `true`, the "Code" tab and source code will be hidden          |
 | `revealable`  | `boolean`                     | `true`      | If `false`, show full source immediately instead of the blurred teaser |
-| `customize`   | `boolean \| string`       | `false`     | Show the controls button and live prop panel. Child components are grouped. Demos using `v-if` or `<style scoped>` do not get grouped controls. |
-| `replay`      | `boolean \| string`       | `false`     | Show the replay button, which remounts the preview                         |
-| `customizeTarget` | `string`                | `undefined` | When customization is enabled, overrides the preview target and loads this UI component even if the demo has editable children or inferable props. When omitted, automatic leaf selection uses the demo name (without the `Demo` suffix) only after demo children and inferred props are unavailable. |
-| `values`      | `Record<string, string \| number \| boolean>` | `undefined` | Initial prop values. A key applies to every matching group; `Button.variant` targets one group |
-| `customizeSlot` | `string`                  | `"Preview"` | Slot text when the preview is a single UI component               |
+| `customize`   | `boolean`                     | `false`     | Show the controls button and live prop panel for the demo's own props     |
+| `replay`      | `boolean`                     | `false`     | Show the replay button, which remounts the preview                         |
+| `values`      | `Record<string, string \| number \| boolean>` | `undefined` | Initial control values, by prop name |
 | `class`       | `HTMLAttributes["class"]`     | `undefined` | Custom CSS classes applied to the root wrapper                    |
 
 ## Creating Demo Components

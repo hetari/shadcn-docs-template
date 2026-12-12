@@ -5,7 +5,7 @@ description: Documentation for displaying interactive components and source code
 
 # MDC Components
 
-This document covers the three main custom MDC `(Markdown Components)` used in this template to seamlessly display UI component previews and their raw source code.
+This document covers the main custom MDC `(Markdown Components)` used in this template to display component previews, source code, and page lists.
 
 ## ComponentPreview
 
@@ -18,15 +18,14 @@ The `<ComponentPreview>` (or `::component-preview` in Markdown) is the main comp
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | *(Required)* | The name of the component (e.g., `Button`). It will look for the component first in `components/demo/`, and if not found, it falls back to `components/ui/`. |
+| `name` | `string` | *(Required)* | The content name of the demo or component (for example `ButtonDemo` or `Button`). See [ComponentPreview](/docs/components/component-preview) for the lookup order. |
 | `align` | `"center" \| "start" \| "end"` | `"center"` | Alignment of the rendered component inside the preview box. |
 | `description` | `string` | `undefined` | An optional description for the component. |
 | `hideCode` | `boolean` | `false` | If `true`, the "Code" tab and source code will be completely hidden, rendering only the interactive component block. |
-| `customize` | `boolean` | `false` | Shows the controls button and a live prop panel. Each child component gets a group of typed props. Demos using `v-if` or `<style scoped>` keep the original preview and do not show grouped controls, even when this is `true`. |
+| `customize` | `boolean` | `false` | Shows the controls button and a live prop panel for the props that the demo file declares. |
 | `replay` | `boolean` | `false` | Shows the replay button, which remounts the preview. |
-| `customizeTarget` | `string` | `undefined` | When customization is enabled, overrides the preview target and loads this UI component even if the demo has editable children. When omitted, automatic leaf selection derives the target from the demo name (without the `Demo` suffix) after children and inferred props are unavailable. |
-| `values` | `Record<string, string \| number \| boolean>` | `undefined` | Initial prop values. A bare key applies to every matching group. |
-| `customizeSlot` | `string` | `"Preview"` | Slot text when the preview is a single UI component. |
+| `revealable` | `boolean` | `true` | If `false`, show full source immediately instead of the blurred teaser. |
+| `values` | `Record<string, string \| number \| boolean>` | `undefined` | Initial control values, by prop name. |
 | `class` | `HTMLAttributes["class"]` | `undefined` | Custom CSS classes applied to the root wrapper. |
 
 ### Usage
@@ -95,3 +94,16 @@ By default, source is blurred under the preview with **Show code** / **Hide code
 ### Source under `ComponentPreview`
 
 `ComponentPreview` renders `ComponentSource` below the demo when `hideCode` is not set. It forwards `revealable` (default `true`) to the same layout used by standalone `component-source` blocks.
+
+## ComponentsList
+
+The `::components-list` block shows the pages of one sidebar group as a grid of links, with their badges.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `section` | `string` | `"Components"` | Title of the sidebar group to list. |
+
+```markdown
+::components-list{section="Customization"}
+::
+```

@@ -2,7 +2,7 @@
 
 Downstream projects (for example [Sulaf](https://github.com/hetari/sulaf)) vendor this docs app under a path such as `apps/docs`, keep their own site config and content, and point **demo** and **UI** trees at workspace packages instead of the in-app `app/components/demo` and `app/components/ui` folders.
 
-Configure a single `sources` block in `nuxt.config.ts`. Omit the block entirely to keep the standalone defaults. The shipped preview, code tab, manual install, source API, import display rewrite, and customize composable stay untouched—no fork of those files on sync.
+Configure a single `sources` block in `nuxt.config.ts`. Omit the block entirely to keep the standalone defaults. The shipped preview, code tab, manual install, source API, import display rewrite, and customize panel stay untouched—no fork of those files on sync.
 
 ## `sources` in `nuxt.config.ts`
 
@@ -14,11 +14,11 @@ The `shadcn-docs-sources` module (`configKey: "sources"`) resolves paths when th
 | -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `demoRoots`          | `["app/components/demo"]`      | **Omit** to keep the default. **Provide** a list to **replace** the default demo root (the in-app demo folder is no longer scanned). **Pass `[]`** to turn demo roots off.                                                                                                                                                  |
 | `uiRoots`            | `["app/components/ui"]`        | Same **omit / replace / empty** rule.                                                                                                                                                                                                                                                                                       |
-| `componentRoots`     | `[]`                           | Optional registry/shared component trees (e.g. `packages/registry/src/components`). Scanned like `uiRoots` for customize prop inference only. Prop types imported from sibling `types.ts` files are included automatically—keep props interfaces in that file when using `defineProps<MyProps>()`. **Omit** for standalone. |
+| `componentRoots`     | `[]`                           | Optional registry or shared component trees (for example `packages/registry/src/components`). The customize panel reads `types.ts`, `index.ts` and `variants.ts` from them when a demo imports types with a relative path. **Omit** for standalone. |
 | `installRoots`       | `["app/components/ui"]`        | Roots manual install walks. Install-only roots are readable for the source API but are **not** included in preview `?raw` globs.                                                                                                                                                                                            |
 | `display.ui`         | `"@/components/ui/"`           | Prefix rewrite for UI imports in displayed source (code tab, manual install). **Omit** `display` for defaults. **Pass `display: {}`** to clear both prefixes (no rewrite). Set `ui` to `""` inside a partial `display` to clear only UI.                                                                                    |
 | `display.components` | `"@/components/"`              | Prefix rewrite for non-UI app components in displayed source.                                                                                                                                                                                                                                                               |
-| `specifiers`         | `{ "@/": "app", "~/": "app" }` | Map import prefixes to app-relative directories for **customize** only (first matching prefix wins). **Pass `{}`** to clear all specifier mappings.                                                                                                                                                                         |
+| `specifiers`         | `{ "@/": "app", "~/": "app" }` | Accepted and validated, but the customize panel no longer resolves imports with it: it follows relative `import type` statements only. |
 
 Paths in `demoRoots`, `uiRoots`, `componentRoots`, `installRoots`, and specifier targets are **relative to the docs app root** (where `nuxt.config.ts` lives). In a monorepo, point them at the real workspace `packages` directory. When the docs app lives at `apps/docs`, that path is `../../packages/ui`, not `packages/ui` and not `../packages/ui`. Do **not** symlink `packages` into the docs app. A second tree makes Vite scan the same files twice, and preview globs then miss registry `types.ts` files, so the customize panel opens empty. `import.meta.glob` is emitted from `app/generated`, so `../../packages/ui` is written as `../../../../packages/ui`. After you change any root, **restart the dev server or rebuild** so the generated module is regenerated.
 
@@ -50,23 +50,13 @@ export default defineNuxtConfig({
 
 ## Content name lookup
 
-A **content name** (for example `ButtonDemo` or `border-beam/basic`) is not a filesystem path. Resolution walks **`demoRoots` in order**, then **`uiRoots` in order**; the first existing file wins.
+A **content name** (for example `ButtonDemo` or `border-beam/basic`) is not a filesystem path. The preview and the code tab use the same list, and the first existing file wins:
 
-**Demo roots** (preview), for each root:
-
-1. `{root}/{name}.vue`
-2. `{root}/{name}/index.vue`
+1. For each demo root: `{root}/{name}.vue`, then `{root}/{name}/index.vue`
+2. For each UI root: `{root}/{name.toLowerCase()}/{name}.vue`, then `{root}/{name}.vue`
+3. For each demo root: `{root}/{name}Demo.vue`
 
 Slashes in `name` are path segments, so `border-beam/basic` resolves to `{root}/border-beam/basic.vue`.
-
-**Code tab only** (extra candidate on demo roots):
-
-3. `{root}/{name}Demo.vue` (for example `ButtonDemo` → `ButtonDemoDemo.vue` when present)
-
-**UI roots** (preview), for each root, with `nameL = name.toLowerCase()`:
-
-1. `{root}/{nameL}/{name}.vue` (for example `Button` → `packages/ui/button/Button.vue`)
-2. `{root}/{name}.vue`
 
 A string that points at an **existing file inside a readable root** is a **source path** (for example `app/components/demo/ButtonDemo.vue` or `packages/ui/button/Button.vue`). The source API and manual install use source paths. Content names such as `ButtonDemo` and `border-beam/basic` stay names, not paths.
 
@@ -93,8 +83,8 @@ yarn workspace @acme/docs dev
 
 - `sources.demoRoots`: `../../packages/registry/src/examples` (registry live demos, not `app/components/demo`)
 - `sources.uiRoots`: `../../packages/ui/src/components/ui`
-- `sources.componentRoots`: `../../packages/registry/src/components` (so `customize` can infer props for registry components such as `BorderBeam`, including interfaces in sibling `types.ts`)
-- Specifier targets use the same `../../packages/...` paths so customize import lookup hits the glob keys
+- `sources.componentRoots`: `../../packages/registry/src/components` (so demos can import prop types from registry components such as `BorderBeam`)
+- Specifier targets use the same `../../packages/...` paths
 - UI imports in app code: `@sulaf/ui/components/ui/...` (not `@/components/ui`)
 - No `apps/docs/packages` symlink. Workspace packages stay at the repo `packages/` directory only
 - Sync policy: selective upstream pulls that never overwrite Sulaf `content/**`, landing, or monorepo `nuxt.config.ts` (see Sulaf `apps/docs/UPSTREAM.md`)
@@ -115,10 +105,13 @@ Stock `app/components/ui/code-block/CodeBlockContent.vue` matches upstream shadc
 
 ## Preview customize and `replay`
 
-- Prop controls appear for a **flat demo** (a single preview target with inferable props). Demos that use `v-if`, named slots, or scoped styles keep the original preview and **hide grouped controls** even when `customize` is set.
-- **`replay`** still remounts the preview when controls stay hidden (for example animation-on-mount demos).
+- Controls come from the `defineProps` of the demo file. A demo without typed props has no controls button.
+- Type imports must be relative `import type` statements. Specifiers such as `@workspace/ui/` are not followed.
+- **`replay`** remounts the preview.
 
-Specifier mappings are used when customize resolves imports to files on disk; they do not change the text shown in the code tab (`display` handles that).
+The `display` setting controls the import paths shown in the code tab.
+
+In the browser, demos whose path contains `/examples/` are preloaded when the page is idle, so component pages open faster.
 
 ## Files to skip when vendoring or syncing upstream
 

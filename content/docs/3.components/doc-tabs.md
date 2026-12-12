@@ -91,6 +91,7 @@ Use the `::doc-tabs` directive with `::doc-tabs-list`, `::doc-tabs-trigger`, and
 - **Flexible**: Support any number of tabs with any values
 - **Generic**: Not limited to installation guides - use for any tabbed content
 - **Styled**: Border-bottom variant matches shadcn-vue documentation style
+- **Prerendered**: Hidden panels stay in the HTML, so all tab content is in the static page
 - **Controlled/Uncontrolled**: Support both controlled (v-model) and uncontrolled (default-value) modes
 
 ## Examples

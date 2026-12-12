@@ -10,7 +10,7 @@ The `DocsCopyPage` component provides a button with dropdown menu for copying pa
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { DocsCopyPage } from '@/components/DocsCopyPage'
+import DocsCopyPage from '~/components/DocsCopyPage.vue'
 
 const rawbody = "# Content here"
 </script>

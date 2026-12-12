@@ -10,7 +10,7 @@ The `SiteFooter` component provides a simple footer for your documentation site.
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { SiteFooter } from '@/components/SiteFooter'
+import SiteFooter from '~/components/SiteFooter.vue'
 </script>
 
 <template>

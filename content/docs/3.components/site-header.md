@@ -10,7 +10,7 @@ The `SiteHeader` component is the main header for your documentation site, provi
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { SiteHeader } from '@/components/SiteHeader'
+import SiteHeader from '~/components/SiteHeader.vue'
 </script>
 
 <template>
@@ -32,7 +32,8 @@ The header includes:
 ### Utility Buttons
 
 - **GitHub Link**: Link to your GitHub repository with star count
-- **Site Config**: Toggle layout (fixed/full width)
+- **Twitter Link**: Link to your X profile
+- **Site Config**: Toggle layout (fixed/full width), shown on very wide screens
 - **Mode Switcher**: Toggle between light and dark mode
 
 ### Responsive Design
@@ -54,7 +55,7 @@ The header is composed of several child components:
     <!-- Logo -->
     <Button as-child>
       <NuxtLink to="/">
-        <img src="/logo.svg" />
+        <img src="/logo.svg" alt="">
       </NuxtLink>
     </Button>
     
@@ -64,6 +65,7 @@ The header is composed of several child components:
     <!-- Right Side Utilities -->
     <CommandMenu />
     <GitHubLink />
+    <TwitterLink />
     <SiteConfig />
     <ModeSwitcher />
   </header>
@@ -72,38 +74,14 @@ The header is composed of several child components:
 
 ## Configuration
 
-The header uses configuration from:
-
-### Site Config
-
-```typescript
-// app/lib/siteConfig.ts
-export const siteConfig = {
-  name: "Your Site Name",
-  navItems: [
-    { href: "/docs", label: "Docs" },
-  ],
-}
-```
-
-### Navigation
-
-```typescript
-// app/lib/navigation.ts
-export const MAIN_NAVIGATION = [
-  { href: "/docs", name: "Docs" },
-]
-```
+- Branding and links: `app/lib/siteConfig.ts`
+- Header links: `NAVIGATION.main` in `app/lib/navigation.ts`
 
 ## API Reference
 
 ### SiteHeader
 
-The `SiteHeader` component doesn't accept props. It automatically:
-
-- Fetches navigation data using `useNavigation()`
-- Uses `siteConfig` for branding and links
-- Uses `MAIN_NAVIGATION` for navigation items
+The `SiteHeader` component takes no props.
 
 ## Customization
 
@@ -115,10 +93,6 @@ The header uses:
 - Background color (`bg-background`)
 - Container wrapper for responsive width
 - Height variable (`--header-height`)
-
-### Adding Items
-
-
 
 ### Customizing Logo
 

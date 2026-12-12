@@ -21,7 +21,7 @@ Vendoring this app inside a monorepo (pnpm workspaces, shared UI package, and so
 - **MDC Components**: Rich Markdown support with custom components like `Callout`, `ComponentPreview`, and more.
 - **Dark Mode**: Seamless light and dark mode powered by `@nuxtjs/color-mode`.
 - **Integrated Search**: Fast, client & server-side documentation search.
-- **Dynamic OG Images**: Automated social sharing cards via `nuxt-og-image` and Satori.
+- **Dynamic OG Images**: Automated social sharing cards via `nuxt-og-image` and Takumi.
 - **Syntax Highlighting**: Beautiful code blocks powered by Shiki.
 - **Performance & SEO**: Built-in font optimization with `@nuxt/fonts`.
 

@@ -15,7 +15,7 @@ Documentation files are located in the `content/docs` directory. They are writte
 
 - **Root Level**: `content/docs/my-page.md` becomes `/docs/my-page`.
 - **Nested**: `content/docs/category/my-page.md` becomes `/docs/category/my-page`.
-- **Ordering**: Prefix files or folders with a number (e.g., `1.introduction.md`, `2.setup.md`) to control their order in the sidebar navigation.
+- **Ordering**: Pages are in alphabetical order of their file names. To force an order, prefix files or folders with a number (e.g., `1.introduction.md`, `2.setup.md`). The number is not part of the URL.
 
 ---
 
@@ -40,14 +40,14 @@ links:
 - **`navigation.title`**: (Optional) A custom concise title to display in the sidebar navigation instead of the page's `<h1>`.
 - **`navigation.icon`**: (Optional) An icon displayed in the sidebar. We use [Lucide Icons](https://lucide.dev/icons) (e.g., `blocks`, `square-play`, `sparkles`).
 - **`links`**: (Optional) Badges displayed at the top for quick access to external resources.
-- **`new`**: (Optional) Set to `true` to display a green dot indicator next to the page in the sidebar.
-- **`beta`**: (Optional) Set to `true` to display an orange dot indicator next to the page in the sidebar.
-- **`soon`**: (Optional) Set to `true` to display a **"Soon"** badge next to the page in the sidebar.
+- **`new`**: (Optional) Set to `true` to show a **"New"** badge next to the page.
+- **`beta`**: (Optional) Set to `true` to show a **"Beta"** badge next to the page.
+- **`soon`**: (Optional) Set to `true` to show a **"Soon"** badge next to the page.
 - **`hide`**: (Optional) Set to `true` to completely hide this page from sidebar navigation without deleting the markdown file.
 
-### Status Badges & Dots
+### Status Badges
 
-Highlight special pages with frontmatter flags:
+Mark special pages with front matter flags. A page shows only one badge: `soon` wins over `beta`, and `beta` wins over `new`.
 
 ```yaml
 ---
@@ -55,9 +55,9 @@ title: My Cutting Edge Page
 description: Experimental feature documentation.
 navigation:
   icon: "sparkles"
-new: true   # Green indicator dot
-# beta: true # Orange indicator dot
-# soon: true # "Soon" pill badge
+new: true   # "New" badge
+# beta: true # "Beta" badge
+# soon: true # "Soon" badge
 # hide: true # Completely hides from the sidebar
 ---
 ```
@@ -105,7 +105,7 @@ Used to show a working component demo and its source code in a tabbed interface.
 ```md
 ::component-preview
 ---
-name: Button
+name: ButtonDemo
 description: A basic button example.
 align: center
 ---
@@ -113,8 +113,8 @@ align: center
 ```
 
 The component will automatically:
-- Look for the component in `components/demo/Button.vue` first
-- Fall back to `components/ui/button/Button.vue` if not found
+- Look for the file in `app/components/demo/` first
+- Then look in `app/components/ui/` (see [the lookup order](/docs/components/component-preview))
 - Display both the interactive preview and source code in tabs
 
 ### `ComponentSource`
@@ -176,8 +176,9 @@ This is a warning callout.
 ## File Naming Conventions
 
 - Use lowercase with hyphens: `getting-started.md`
-- Use numbered prefixes for ordering: `1.introduction.md`, `2.setup.md`
+- Add a numbered prefix only to force an order: `1.introduction.md`, `2.setup.md`
 - Group related files in directories: `content/docs/1.getting-started/`
+- For a folder without an `index.md`, add a redirect to its first page in `routeRules` in `nuxt.config.ts`. The breadcrumb links to the folder path.
 - Keep filenames descriptive and concise
 
 ---

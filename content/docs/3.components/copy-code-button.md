@@ -10,7 +10,7 @@ The `CopyCodeButton` component provides a responsive way to copy code, showing a
 
 ```vue showLineNumbers
 <script setup lang="ts">
-import { CopyCodeButton } from '@/components/CopyCodeButton'
+import CopyCodeButton from '~/components/CopyCodeButton.vue'
 </script>
 
 <template>

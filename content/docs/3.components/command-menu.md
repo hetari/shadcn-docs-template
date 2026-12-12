@@ -17,34 +17,12 @@ description: A command menu with search functionality
 ## Usage
 
 ```vue showLineNumbers
-<script setup lang="ts">
-import { CommandMenu } from '@/components/CommandMenu'
-
-const tree = {
-  children: [
-    {
-      title: "Getting Started",
-      type: "group",
-      children: [
-        {
-          title: "Introduction",
-          path: "/docs/getting-started/introduction",
-          type: "page",
-        },
-      ],
-    },
-  ],
-}
-
-const navItems = [
-  { href: "/docs", label: "Docs" },
-]
-</script>
-
 <template>
-  <CommandMenu :tree="tree" :nav-items="navItems" />
+  <CommandMenu />
 </template>
 ```
+
+The menu reads `NAVIGATION.main` and `useNavGroups()`, so it needs no navigation props.
 
 ## Features
 
@@ -55,7 +33,7 @@ The built-in search allows for instantaneous querying across all documentation f
 - **Fast & Debounced**: Queries are debounced by 300ms for responsiveness.
 - **Full-Text Retrieval**: Searches titles, descriptions, paths, and raw body content.
 - **Smart Excerpts**: Generates relevant text snippets for each match.
-- **Versioned Caching**: Deterministic invalidation using content-based hashes; 24-hour persistence with instant updates on new deployments.
+- **Versioned Caching**: The client clears its cache when the docs version changes.
 
 ### Keyboard Shortcuts
 
@@ -101,7 +79,7 @@ const blocks = [
 </script>
 
 <template>
-  <CommandMenu :tree="tree" :nav-items="navItems" :blocks="blocks" />
+  <CommandMenu :blocks="blocks" />
 </template>
 ```
 
@@ -109,22 +87,9 @@ const blocks = [
 
 ### CommandMenu
 
-| Prop      | Type                                                                    | Default     | Description                                    |
-| --------- | ----------------------------------------------------------------------- | ----------- | ---------------------------------------------- |
-| `tree`    | `{ children: NavigationItem[]; title: string; path: string; stem?: string }` | `undefined` | Navigation tree structure from content         |
-| `navItems`| `{ href: string; label: string }[]`                                     | `undefined` | Main navigation items                          |
-| `blocks`  | `{ name: string; description: string; categories: string[] }[]`         | `undefined` | Block components to display                    |
-
-### NavigationItem
-
-`NavigationItem` is defined once in `app/lib/navigation.ts` and shared across the content tree, `DocsSidebar`, `MobileNav`, and `CommandMenu` — no per-component redefinitions.
-
-| Property | Type                                 | Description                    |
-| -------- | ------------------------------------ | ------------------------------ |
-| `title`  | `string`                             | Display title                  |
-| `path`   | `string`                             | Route path                     |
-| `type`   | `"page" \| "component" \| "block" \| "group"` | Type of navigation item |
-| `children`| `NavigationItem[]`                   | Child items (for groups)       |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `blocks` | `{ name: string; description: string; categories: string[] }[]` | `undefined` | Blocks to list in the menu |
 
 ## Customization
 
@@ -133,7 +98,7 @@ const blocks = [
 The search functionality is powered by the `useSearch` composable (`app/composables/useSearch.ts`) and the server-side endpoint (`server/api/search.get.ts`):
 
 - **API Endpoint**: `server/api/search.get.ts` handles the SQL querying via Nuxt Content.
-- **Composable**: `app/composables/useSearch.ts` provides a reactive interface with `useMemoize` and deterministic TTL cache.
+- **Composable**: `app/composables/useSearch.ts` provides a reactive interface with `useMemoize` and a version check.
 - **Deterministic Invalidation**: The client detects content changes via `/api/docs-version` and automatically purges stale results.
 - **Limit**: Matches are capped at the 20 most relevant items.
 
