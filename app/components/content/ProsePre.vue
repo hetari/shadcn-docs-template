@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { PROSE_PRE_TITLE_RE } from "~/lib/regexp/prose";
+import { PROSE_PRE_TITLE_RE } from "~~/shared/regexp/surface";
 
 const props = defineProps<{
   code: string;
@@ -20,11 +20,7 @@ const title = computed(() => props.filename || props.meta?.match(PROSE_PRE_TITLE
 </script>
 
 <template>
-  <CodeBlockCommand
-    v-if="isNpmCommand"
-    :code="code"
-    :class="props.class"
-  />
+  <CodeBlockCommand v-if="isNpmCommand" :code="code" :class="props.class" />
   <DocsCodeBlock
     v-else
     :code="code"

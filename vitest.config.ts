@@ -7,11 +7,13 @@ const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 export default defineConfig({
   resolve: {
     alias: {
+      "~~": root,
       "~": resolve(root, "app"),
+      "@": resolve(root, "app"),
     },
   },
   test: {
     environment: "node",
-    include: ["app/**/*.test.ts"],
+    include: ["{app,shared,modules,server}/**/*.{test,spec}.ts"],
   },
 });

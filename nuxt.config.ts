@@ -114,6 +114,13 @@ export default defineNuxtConfig({
     "/docs/installation": {
       redirect: "/docs/getting-started/installation",
     },
+    // Section folders have no index page; the breadcrumb links to them.
+    "/docs/getting-started": {
+      redirect: "/docs/getting-started/introduction",
+    },
+    "/docs/customization": {
+      redirect: "/docs/customization/customization",
+    },
     "/docs/animation": {
       redirect: "/docs/components",
     },

@@ -1,4 +1,4 @@
-import { WHITESPACE_CHAR_RE } from "~~/shared/regexp/search";
+import { WHITESPACE_CHAR_RE } from "~~/shared/regexp/text";
 
 /**
  * Scores how well `text` matches `query`: 0 means no match, higher means a
@@ -46,7 +46,9 @@ export function rankSearchResult(
   query: string,
 ): number {
   const titleScore = matchScore(item.title, query) * TITLE_WEIGHT;
-  const descriptionScore = item.description ? matchScore(item.description, query) * DESCRIPTION_WEIGHT : 0;
+  const descriptionScore = item.description
+    ? matchScore(item.description, query) * DESCRIPTION_WEIGHT
+    : 0;
   const bodyScore = item.body ? matchScore(item.body, query) * BODY_WEIGHT : 0;
   return titleScore + descriptionScore + bodyScore;
 }

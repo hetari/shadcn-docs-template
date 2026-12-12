@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import type { CodeBlockLineVariants } from "@sulaf/ui/components/ui/code-block";
 import type { HTMLAttributes } from "vue";
+import { LANGUAGE_PREFIX_RE } from "~~/shared/regexp/surface";
+import { cn } from "cn";
+import type { CodeBlockLineVariants } from "@/components/ui/code-block";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -9,11 +11,8 @@ import {
   CodeBlockLine,
   CodeBlockTitle,
   CodeBlockToken,
-} from "@sulaf/ui/components/ui/code-block";
-import { cn } from "cn";
-
+} from "@/components/ui/code-block";
 import { getIconForLanguageExtension } from "~/components/Icons";
-import { LANGUAGE_PREFIX_RE } from "~/lib/regexp/ui";
 
 const props = withDefaults(
   defineProps<{

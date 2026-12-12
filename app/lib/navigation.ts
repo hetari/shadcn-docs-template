@@ -1,4 +1,4 @@
-import { NAV_SEGMENT_ORDER_PREFIX_RE } from "~/lib/regexp/navigation";
+import { NAV_SEGMENT_ORDER_PREFIX_RE } from "../../shared/regexp/surface";
 
 export type NavigationItemType = "page" | "component" | "block" | "group";
 
@@ -26,92 +26,81 @@ export type NavigationItem = {
   [key: string]: unknown;
 };
 
-export type NavItem = {
+export type NavLink = {
   name: string;
   href: string;
+};
+
+/**
+ * The one place to change navigation. The header, desktop sidebar, mobile menu,
+ * search menu, home page, and section lists all read from here.
+ *
+ * Page titles and badges (`new`, `beta`, `soon`) are not set here. They come from
+ * each page's front matter in `content/docs/`.
+ */
+export const NAVIGATION = {
+  home: { name: "Home", href: "/" },
+  /** Header links, in this order. */
+  main: {
+    docs: { name: "Docs", href: "/docs/getting-started/introduction" },
+    components: { name: "Components", href: "/docs/components" },
+  },
+  /** The first sidebar group. A page listed here leaves its content folder group. */
+  pinned: {
+    label: "Sections",
+    paths: [
+      "/docs/getting-started/introduction",
+      "/docs/getting-started/installation",
+      "/docs/components",
+    ],
+  },
+  /** Page paths to leave out of every menu. Front matter `hide: true` does the same. */
+  hiddenPages: [] as string[],
+  /** Content folder titles to leave out of every menu. */
+  hiddenGroups: [] as string[],
+};
+
+export type NavGroup = {
+  title: string;
   icon?: string;
-  new?: boolean;
-  beta?: boolean;
   soon?: boolean;
-  target?: string;
+  items: NavigationItem[];
 };
 
-/**
- * Label displayed above the pinned section links in the sidebar and mobile menu.
- * Change this to "Quick Links", "Overview", "Featured", etc.
- * Default: "Sections"
- */
-export const SIDEBAR_SECTIONS_LABEL = "Sections";
+function flattenPages(items: NavigationItem[]): NavigationItem[] {
+  return items.flatMap(item => (item.children?.length ? flattenPages(item.children) : [item]));
+}
 
-/**
- * Top-level section pills / quick links shown at the top of the sidebar and mobile menu.
- *
- * NOTE FOR TEMPLATE USERS:
- * By default, this is an empty array `[]` so your sidebar cleanly reflects your
- * `content/docs/` folder hierarchy without duplicating any links (e.g. Getting Started).
- *
- * If you want pinned quick links at the very top of your sidebar (e.g. "Interactive Demo",
- * "Quick Start", or external resources), add them here:
- *
- * @example
- * export const NAV_SECTIONS: NavItem[] = [
- *   { name: "Demo", href: "/docs/prose-demo", icon: "sparkles" },
- * ];
- */
-export const NAV_SECTIONS: NavItem[] = [];
+/** Turns the content tree into the groups that every menu renders. */
+export function buildNavGroups(
+  root: NavigationItem | undefined,
+  config: typeof NAVIGATION = NAVIGATION,
+): NavGroup[] {
+  const folders = root?.children ?? [];
+  const pages = flattenPages(folders);
+  const isVisible = (page: NavigationItem) => !page.hide && !config.hiddenPages.includes(page.path);
+  const hiddenGroups = config.hiddenGroups.map(title => title.toLowerCase());
 
-/**
- * Sidebar folder group titles (case-insensitive) that should never be rendered in the sidebar.
- * Use this to hide entire content folders from the sidebar navigation.
- *
- * @example
- * export const SIDEBAR_EXCLUDED_SECTIONS: string[] = ["archive", "drafts"];
- */
-export const SIDEBAR_EXCLUDED_SECTIONS: string[] = [];
+  const pinned: NavGroup = {
+    title: config.pinned.label,
+    items: config.pinned.paths.flatMap(
+      path => pages.find(page => page.path === path && isVisible(page)) ?? [],
+    ),
+  };
 
-/**
- * Individual page paths that should be hidden from the sidebar tree.
- * Use this to hide specific pages without deleting their markdown files.
- * Alternatively, you can add `hide: true` in the page's YAML frontmatter.
- *
- * @example
- * export const SIDEBAR_EXCLUDED_PAGES: string[] = ["/docs/internal-page"];
- */
-export const SIDEBAR_EXCLUDED_PAGES: string[] = [];
+  const groups: NavGroup[] = folders
+    .filter(folder => !hiddenGroups.includes(folder.title.toLowerCase()))
+    .map(folder => ({
+      title: folder.title,
+      icon: folder.navigation?.icon,
+      soon: folder.soon,
+      items: (folder.children ?? []).filter(
+        page => isVisible(page) && !config.pinned.paths.includes(page.path),
+      ),
+    }));
 
-/**
- * Unified sidebar configuration.
- */
-export const SIDEBAR_CONFIG = {
-  /** Label shown above pinned quick links */
-  sectionsLabel: SIDEBAR_SECTIONS_LABEL,
-  /** Pinned quick links at top of sidebar */
-  sections: NAV_SECTIONS,
-  /** Folder groups to exclude from the sidebar (case-insensitive) */
-  excludedSections: SIDEBAR_EXCLUDED_SECTIONS,
-  /** Specific page paths to exclude from the sidebar */
-  excludedPages: SIDEBAR_EXCLUDED_PAGES,
-  /**
-   * If true, pages specified in `sections` will automatically be excluded
-   * from the folder groups below to avoid duplicate links.
-   */
-  autoExcludeSectionsFromGroups: true,
-};
-
-/**
- * Top-level/main site navigation items primarily used in the site header.
- * Each item follows the NavItem structure with a display name and href.
- */
-export const MAIN_NAVIGATION: NavItem[] = [
-  {
-    href: "/docs/getting-started/introduction",
-    name: "Docs",
-  },
-  {
-    href: "/docs/components",
-    name: "Components",
-  },
-];
+  return [pinned, ...groups].filter(group => group.items.length > 0 || group.soon);
+}
 
 export type NavigationCrumb = {
   title: string;

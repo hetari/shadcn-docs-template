@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { TerminalIcon } from "@lucide/vue";
+import { cn } from "cn";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -8,8 +9,7 @@ import {
   CodeBlockHeader,
   CodeBlockLine,
   CodeBlockToken,
-} from "@sulaf/ui/components/ui/code-block";
-import { cn } from "cn";
+} from "@/components/ui/code-block";
 
 const props = defineProps<{
   code: string;

@@ -1,6 +1,7 @@
 import { parse } from "@vue/compiler-sfc";
-
 import {
+  ARROW_FUNCTION_RE,
+  AS_CLAUSE_RE,
   BOOLEAN_ARRAY_IN_TYPE_RE,
   BOOLEAN_ARRAY_TYPE_RE,
   COMMA_OR_WHITESPACE_RE,
@@ -9,50 +10,43 @@ import {
   cvaVariantPropertyPattern,
   DEMO_SUFFIX_RE,
   FUNCTION_TYPE_RE,
-  HEX_BYTE_ESCAPE_RE,
+  IDENT_CHAR_RE,
+  JSDOC_PROP_RE,
   KEY_CHAR_RE,
   KEY_RE,
   KEYOF_TYPEOF_RE,
+  LEADING_TYPE_KEYWORD_RE,
   NUMBER_ARRAY_IN_TYPE_RE,
   NUMBER_ARRAY_TYPE_RE,
-  NUMBER_LITERAL_RE,
   NUMBER_TUPLE_IN_TYPE_RE,
   OBJECT_LIKE_TYPE_RE,
+  PASCAL_TYPE_NAME_RE,
+  PREVIEW_HINT_PAIR_RE,
+  QUOTED_EDGE_RE,
+  REKA_NAMED_IMPORT_RE,
   STATEMENT_FOLLOW_RE,
   STRING_ARRAY_IN_TYPE_RE,
   STRING_ARRAY_TYPE_RE,
-  STRING_LITERAL_TYPE_RE,
+  TRAILING_SEMICOLON_RE,
   TRAILING_SEMICOLONS_RE,
   TYPE_ALIAS_NAME_RE,
   typeAliasDeclPattern,
-  UNICODE_ESCAPE_HEX_RE,
-  WHITESPACE_CHAR_RE,
   WORD_CHAR_RE,
   WORD_KEY_RE,
-} from "~/lib/regexp/preview-controls";
+} from "~~/shared/regexp/preview/controls";
+import {
+  HEX_BYTE_ESCAPE_RE,
+  NUMBER_LITERAL_RE,
+  STRING_LITERAL_TYPE_RE,
+  UNICODE_ESCAPE_HEX_RE,
+} from "~~/shared/regexp/preview/literals";
+import { WHITESPACE_CHAR_RE } from "~~/shared/regexp/text";
+import { colorToString, parseColor } from "reka-ui";
+import { isColorValue } from "@/components/ui/color-picker/useColorPicker";
 
-export type ControlValue = string | number | boolean;
+import type { ControlValue, FlatControls, PreviewControl } from "./preview-controls-model";
 
-export type PreviewControl = {
-  value: ControlValue;
-  min?: number;
-  max?: number;
-  step?: number;
-  options?: Record<string, ControlValue>;
-  /** When false, the prop is omitted from live bindings until a value is supplied. */
-  supplied?: boolean;
-};
-
-/** Customize-panel slot text; not passed as a component prop. */
-export const PREVIEW_SLOT_TEXT_KEY = "$slotText";
-
-/** Props for a single component instance. */
-export type FlatControls = Record<string, PreviewControl>;
-
-/** One entry per child component instance (`Button`, `Button 2`, …). */
-export type GroupedControls = Record<string, FlatControls>;
-
-export type PreviewControls = FlatControls | GroupedControls;
+export * from "./preview-controls-model";
 
 const SKIP_PROPS = new Set([
   "id",
@@ -67,131 +61,66 @@ const SKIP_PROPS = new Set([
   "asChild",
 ]);
 
-export function isPreviewControl(value: unknown): value is PreviewControl {
-  if (!value || typeof value !== "object" || !("value" in value))
-    return false;
-
-  const controlValue = (value as PreviewControl).value;
-  return (
-    typeof controlValue === "string"
-    || typeof controlValue === "number"
-    || typeof controlValue === "boolean"
-  );
+function filterControlsByRoots(controls: FlatControls, roots: ReadonlySet<string>): FlatControls {
+  if (roots.size === 0)
+    return controls;
+  const propOf = (key: string) => key.split(".")[0] ?? key;
+  const props = new Set(Array.from(roots, propOf));
+  return Object.fromEntries(Object.entries(controls).filter(([key]) => props.has(propOf(key))));
 }
 
-export function isGroupedControls(controls: PreviewControls): controls is GroupedControls {
-  const groups = Object.values(controls);
-  return groups.length > 0 && groups.every(group => !isPreviewControl(group));
-}
-
-function bindsControlToProps(control: PreviewControl): boolean {
-  return control.supplied !== false;
-}
-
-function flatToProps(controls: FlatControls): Record<string, ControlValue> {
-  return Object.fromEntries(
-    Object.entries(controls)
-      .filter(([key, control]) => key !== PREVIEW_SLOT_TEXT_KEY && bindsControlToProps(control))
-      .map(([key, control]) => [key, control.value]),
-  );
-}
-
-export function controlsToProps(controls: PreviewControls): Record<string, ControlValue> {
-  if (!isGroupedControls(controls))
-    return flatToProps(controls);
-
-  return Object.assign({}, ...Object.values(controls).map(group => flatToProps(group)));
-}
-
-function coerceControlValue(
-  existing: PreviewControl,
-  value: ControlValue,
-): { ok: true; value: ControlValue } | { ok: false } {
-  if (existing.options) {
-    const optionValues = Object.values(existing.options);
-    const matched
-      = optionValues.find(option => option === value)
-        ?? optionValues.find(option => String(option) === String(value));
-    return matched !== undefined ? { ok: true, value: matched } : { ok: false };
-  }
-
-  if (typeof existing.value === "boolean") {
-    if (value === true || value === "true")
-      return { ok: true, value: true };
-    if (value === false || value === "false")
-      return { ok: true, value: false };
-    return { ok: false };
-  }
-
-  if (typeof existing.value === "number") {
-    const numeric = typeof value === "number" ? value : Number(value);
-    return Number.isFinite(numeric) ? { ok: true, value: numeric } : { ok: false };
-  }
-
-  return { ok: true, value: String(value) };
-}
-
-function applyControlValues(
-  controls: FlatControls,
-  values: Record<string, ControlValue>,
-): FlatControls {
-  const next = { ...controls };
-  for (const [key, value] of Object.entries(values)) {
-    if (!Object.hasOwn(next, key))
-      continue;
-    const existing = next[key];
-    if (!existing)
-      continue;
-    const coerced = coerceControlValue(existing, value);
-    if (!coerced.ok)
-      continue;
-    const updated: PreviewControl = { ...existing, value: coerced.value, supplied: true };
-    if (typeof coerced.value === "number") {
-      if (updated.min !== undefined)
-        updated.min = Math.min(updated.min, coerced.value);
-      if (updated.max !== undefined)
-        updated.max = Math.max(updated.max, coerced.value);
-    }
-    next[key] = updated;
-  }
-  return next;
-}
-
-export function withControlValues(
-  controls: FlatControls,
-  values: Record<string, ControlValue>,
-): FlatControls;
-export function withControlValues(
-  controls: PreviewControls,
-  values: Record<string, ControlValue>,
-): PreviewControls;
-export function withControlValues(
-  controls: PreviewControls,
-  values: Record<string, ControlValue>,
-): PreviewControls {
-  if (!isGroupedControls(controls))
-    return applyControlValues(controls, values);
-
-  const next: GroupedControls = {};
-  for (const [group, flat] of Object.entries(controls)) {
-    const scoped: Record<string, ControlValue> = {};
-    for (const [key, value] of Object.entries(values)) {
-      if (!key.includes(".") && Object.hasOwn(flat, key))
-        scoped[key] = value;
-    }
-    for (const [key, value] of Object.entries(values)) {
-      if (key.startsWith(`${group}.`))
-        scoped[key.slice(group.length + 1)] = value;
-    }
-    next[group] = applyControlValues(flat, scoped);
-  }
-  return next;
-}
+type PreviewNumberHints = Pick<PreviewControl, "min" | "max" | "step">;
 
 type ParsedProp = {
   typeText: string;
   optional: boolean;
+  preview?: PreviewNumberHints;
 };
+
+/** Parse `/** @preview min=0 max=1 step=0.05 *\/` on demo defaults or prop JSDoc. */
+function parsePreviewNumberHints(text: string): PreviewNumberHints | undefined {
+  const marker = "@preview";
+  const at = text.indexOf(marker);
+  if (at === -1)
+    return undefined;
+
+  const hints: PreviewNumberHints = {};
+  const tail = text.slice(at + marker.length);
+  for (const match of tail.matchAll(PREVIEW_HINT_PAIR_RE)) {
+    const key: string | undefined = match[1];
+    const value = Number(match[2]);
+    if (Number.isNaN(value))
+      continue;
+    if (key === "min" || key === "max" || key === "step")
+      hints[key] = value;
+  }
+  return Object.keys(hints).length > 0 ? hints : undefined;
+}
+
+function previewHintsFromInterfaceBody(body: string): Record<string, PreviewNumberHints> {
+  const hints: Record<string, PreviewNumberHints> = {};
+  for (const match of body.matchAll(JSDOC_PROP_RE)) {
+    const doc = match[1] ?? "";
+    const key = match[2];
+    if (!key)
+      continue;
+    const parsed = parsePreviewNumberHints(doc);
+    if (parsed)
+      hints[key] = parsed;
+  }
+  return hints;
+}
+
+function applyPreviewHints(control: PreviewControl, hints?: PreviewNumberHints) {
+  if (!hints)
+    return;
+  if (hints.min !== undefined)
+    control.min = hints.min;
+  if (hints.max !== undefined)
+    control.max = hints.max;
+  if (hints.step !== undefined)
+    control.step = hints.step;
+}
 
 function isArrowGreaterThan(source: string, index: number): boolean {
   return source[index] === ">" && source[index - 1] === "=";
@@ -515,11 +444,8 @@ const DEFAULT_STRING_ESCAPES: Record<string, string> = {
   "\"": "\"",
 };
 
-function decodeDefaultStringLiteral(raw: string): string | undefined {
-  const quote = raw[0];
-  if (quote !== "\"" && quote !== "'")
-    return undefined;
-  const body = raw.slice(1, -1);
+/** Decode a JavaScript string body. `octalGuard` rejects `\0` followed by a digit. */
+export function decodeJsStringBody(body: string, octalGuard = false): string | undefined {
   let out = "";
   for (let index = 0; index < body.length; index++) {
     const char = body[index] ?? "";
@@ -540,6 +466,11 @@ function decodeDefaultStringLiteral(raw: string): string | undefined {
       index += size;
       continue;
     }
+    if (octalGuard && next === "0") {
+      const following = body[index + 1];
+      if (following !== undefined && following >= "0" && following <= "9")
+        return undefined;
+    }
     const escaped = DEFAULT_STRING_ESCAPES[next];
     if (escaped === undefined)
       return undefined;
@@ -548,63 +479,55 @@ function decodeDefaultStringLiteral(raw: string): string | undefined {
   return out;
 }
 
-function interfaceBody(script: string, name: string): string | null {
+function decodeDefaultStringLiteral(raw: string): string | undefined {
+  const quote = raw[0];
+  if (quote !== "\"" && quote !== "'")
+    return undefined;
+  return decodeJsStringBody(raw.slice(1, -1));
+}
+
+function findInterface(script: string, name: string): number | null {
   const needle = `interface ${name}`;
   let from = 0;
-
   while (from < script.length) {
     const at = script.indexOf(needle, from);
     if (at === -1)
       return null;
-
     const after = script[at + needle.length] ?? "";
     const boundary
       = after === " " || after === "\t" || after === "\n" || after === "{" || after === "<";
-    if (boundary && isDeclarationStart(script, at)) {
-      const brace = script.indexOf("{", at + needle.length);
-      if (brace === -1)
-        return null;
-      return extractBracedBlock(script, brace);
-    }
-
+    if (boundary && isDeclarationStart(script, at))
+      return at;
     from = at + needle.length;
   }
-
   return null;
 }
 
+function interfaceBody(script: string, name: string): string | null {
+  const at = findInterface(script, name);
+  if (at === null)
+    return null;
+  const brace = script.indexOf("{", at + `interface ${name}`.length);
+  if (brace === -1)
+    return null;
+  return extractBracedBlock(script, brace);
+}
+
 function interfaceExtends(script: string, name: string): string[] {
-  const needle = `interface ${name}`;
-  let from = 0;
-
-  while (from < script.length) {
-    const at = script.indexOf(needle, from);
-    if (at === -1)
-      return [];
-
-    const after = script[at + needle.length] ?? "";
-    const boundary
-      = after === " " || after === "\t" || after === "\n" || after === "{" || after === "<";
-    if (boundary && isDeclarationStart(script, at)) {
-      let cursor = at + needle.length;
-      while (cursor < script.length && WHITESPACE_CHAR_RE.test(script[cursor] ?? "")) cursor++;
-      if (!script.startsWith("extends", cursor))
-        return [];
-
-      cursor += "extends".length;
-      const brace = script.indexOf("{", cursor);
-      if (brace === -1)
-        return [];
-
-      return splitOutside(script.slice(cursor, brace).trim(), ",", "<>{}()[]")
-        .map(base => base.match(TYPE_ALIAS_NAME_RE)?.[1] ?? "")
-        .filter(Boolean);
-    }
-
-    from = at + needle.length;
-  }
-
-  return [];
+  const at = findInterface(script, name);
+  if (at === null)
+    return [];
+  let cursor = at + `interface ${name}`.length;
+  while (cursor < script.length && WHITESPACE_CHAR_RE.test(script[cursor] ?? "")) cursor++;
+  if (!script.startsWith("extends", cursor))
+    return [];
+  cursor += "extends".length;
+  const brace = script.indexOf("{", cursor);
+  if (brace === -1)
+    return [];
+  return splitOutside(script.slice(cursor, brace).trim(), ",", "<>{}()[]")
+    .map(base => base.match(TYPE_ALIAS_NAME_RE)?.[1] ?? "")
+    .filter(Boolean);
 }
 
 function propsFromInterface(
@@ -627,10 +550,38 @@ function propsFromInterface(
   }
 
   const body = interfaceBody(script, name);
-  if (body)
+  if (body) {
+    const previewByKey = previewHintsFromInterfaceBody(body);
     Object.assign(props, parsePropsFromTypeBlock(body));
+    for (const [key, hint] of Object.entries(previewByKey)) {
+      if (props[key])
+        props[key].preview = hint;
+    }
+  }
 
   return props;
+}
+
+function parsePickUtility(part: string): { base: string; keys: string[] } | null {
+  const trimmed = withoutComments(part).trim();
+  if (!trimmed.startsWith("Pick<"))
+    return null;
+
+  const inner = sliceDelimited(trimmed, trimmed.indexOf("<"), "<", ">");
+  if (!inner)
+    return null;
+
+  const comma = splitOutside(inner, ",", "<>{}()[]");
+  if (comma.length < 2)
+    return null;
+
+  const base = comma[0]?.trim() ?? "";
+  const keySource = comma.slice(1).join(",").trim();
+  const keys = splitOutside(keySource, "|", "<>{}()[]")
+    .map(member => member.trim().replace(QUOTED_EDGE_RE, ""))
+    .filter(key => WORD_KEY_RE.test(key));
+
+  return base && keys.length ? { base, keys } : null;
 }
 
 function collectPropsFromType(
@@ -645,6 +596,16 @@ function collectPropsFromType(
       const body = extractBracedBlock(part, 0);
       if (body)
         Object.assign(props, parsePropsFromTypeBlock(body));
+      continue;
+    }
+
+    const pick = parsePickUtility(part);
+    if (pick) {
+      const baseProps = collectPropsFromType(script, pick.base, new Set(seen));
+      for (const key of pick.keys) {
+        if (baseProps[key])
+          props[key] = baseProps[key];
+      }
       continue;
     }
 
@@ -823,11 +784,50 @@ function skipObjectSpread(block: string, index: number): number {
   return cursor;
 }
 
-function parseTypeDefaults(block: string | null): Record<string, ControlValue> {
-  if (!block)
-    return {};
+function parseJsLiteral(raw: string): unknown {
+  let value = raw.trim().replace(TRAILING_SEMICOLON_RE, "");
+  const arrow = value.match(ARROW_FUNCTION_RE);
+  if (arrow?.[1])
+    value = arrow[1].trim();
+  if (value.startsWith("(") && value.endsWith(")")) {
+    const inner = sliceDelimited(value, 0, "(", ")");
+    if (inner !== null && value === `(${inner})`)
+      value = inner.trim();
+  }
 
-  const defaults: Record<string, ControlValue> = {};
+  if ((value.startsWith("\"") || value.startsWith("'")) && isCompleteQuotedLiteral(value))
+    return decodeDefaultStringLiteral(value);
+  if (value === "true")
+    return true;
+  if (value === "false")
+    return false;
+  if (NUMBER_LITERAL_RE.test(value))
+    return Number(value.replaceAll("_", ""));
+
+  if (value.startsWith("[")) {
+    const inner = sliceDelimited(value, 0, "[", "]");
+    if (inner === null)
+      return undefined;
+    const items: unknown[] = [];
+    for (const part of splitOutside(inner, ",", "<>{}()[]")) {
+      const parsed = parseJsLiteral(part);
+      if (parsed !== undefined)
+        items.push(parsed);
+    }
+    return items;
+  }
+
+  if (value.startsWith("{")) {
+    const inner = extractBracedBlock(value, 0);
+    if (inner === null)
+      return undefined;
+    return parseStructuredDefaults(inner);
+  }
+
+  return undefined;
+}
+
+function walkDefaultEntries(block: string, visit: (key: string, raw: string) => void) {
   let index = 0;
 
   while (index < block.length) {
@@ -870,20 +870,35 @@ function parseTypeDefaults(block: string | null): Record<string, ControlValue> {
 
     const { raw, end } = scanDefaultValue(block, index);
     index = end;
-
-    if (raw === "true" || raw === "false") {
-      defaults[key] = raw === "true";
-    }
-    else if (NUMBER_LITERAL_RE.test(raw)) {
-      defaults[key] = Number(raw.replaceAll("_", ""));
-    }
-    else if (isCompleteQuotedLiteral(raw.trim())) {
-      const decoded = decodeDefaultStringLiteral(raw.trim());
-      if (decoded !== undefined)
-        defaults[key] = decoded;
-    }
+    visit(key, raw);
   }
+}
 
+/** Literal `withDefaults` values, including color objects, arrays, and `() =>` factories. */
+export function literalStructuredDefaults(source: string): Record<string, unknown> {
+  const { descriptor } = parse(source);
+  const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
+  return parseStructuredDefaults(extractWithDefaultsBlock(script));
+}
+
+function parseStructuredDefaults(block: string | null): Record<string, unknown> {
+  if (!block)
+    return {};
+  const defaults: Record<string, unknown> = {};
+  walkDefaultEntries(block, (key, raw) => {
+    const value = parseJsLiteral(raw);
+    if (value !== undefined)
+      defaults[key] = value;
+  });
+  return defaults;
+}
+
+function parseTypeDefaults(block: string | null): Record<string, ControlValue> {
+  const defaults: Record<string, ControlValue> = {};
+  for (const [key, value] of Object.entries(parseStructuredDefaults(block))) {
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+      defaults[key] = value;
+  }
   return defaults;
 }
 
@@ -978,42 +993,24 @@ function numberBounds(value: number): Pick<PreviewControl, "min" | "max" | "step
   };
 }
 
-function isScalarNumberType(typeText: string): boolean {
+function isScalarType(typeText: string, kind: "number" | "boolean" | "string"): boolean {
   const trimmed = withoutComments(typeText).trim();
   if (isFunctionTypeText(typeText))
     return false;
-  if (NUMBER_ARRAY_TYPE_RE.test(trimmed) || NUMBER_ARRAY_IN_TYPE_RE.test(trimmed))
-    return false;
-  if (NUMBER_TUPLE_IN_TYPE_RE.test(trimmed))
+  const arrayType
+    = kind === "number"
+      ? NUMBER_ARRAY_TYPE_RE.test(trimmed)
+      || NUMBER_ARRAY_IN_TYPE_RE.test(trimmed)
+      || NUMBER_TUPLE_IN_TYPE_RE.test(trimmed)
+      : kind === "boolean"
+        ? BOOLEAN_ARRAY_TYPE_RE.test(trimmed) || BOOLEAN_ARRAY_IN_TYPE_RE.test(trimmed)
+        : STRING_ARRAY_TYPE_RE.test(trimmed) || STRING_ARRAY_IN_TYPE_RE.test(trimmed);
+  if (arrayType)
     return false;
   const members = splitOutside(trimmed, "|", "<>{}()[]")
     .map(member => member.trim())
     .filter(member => member && member !== "null" && member !== "undefined");
-  return members.length > 0 && members.every(member => member === "number");
-}
-
-function isScalarBooleanType(typeText: string): boolean {
-  const trimmed = withoutComments(typeText).trim();
-  if (isFunctionTypeText(typeText))
-    return false;
-  if (BOOLEAN_ARRAY_TYPE_RE.test(trimmed) || BOOLEAN_ARRAY_IN_TYPE_RE.test(trimmed))
-    return false;
-  const members = splitOutside(trimmed, "|", "<>{}()[]")
-    .map(member => member.trim())
-    .filter(member => member && member !== "null" && member !== "undefined");
-  return members.length > 0 && members.every(member => member === "boolean");
-}
-
-function isScalarStringType(typeText: string): boolean {
-  const trimmed = withoutComments(typeText).trim();
-  if (isFunctionTypeText(typeText))
-    return false;
-  if (STRING_ARRAY_TYPE_RE.test(trimmed) || STRING_ARRAY_IN_TYPE_RE.test(trimmed))
-    return false;
-  const members = splitOutside(trimmed, "|", "<>{}()[]")
-    .map(member => member.trim())
-    .filter(member => member && member !== "null" && member !== "undefined");
-  return members.length > 0 && members.every(member => member === "string");
+  return members.length > 0 && members.every(member => member === kind);
 }
 
 function controlFromTypeText(
@@ -1041,7 +1038,7 @@ function controlFromTypeText(
     };
   }
 
-  if (isScalarBooleanType(typeText)) {
+  if (isScalarType(typeText, "boolean")) {
     const hasDefault = typeof defaultValue === "boolean";
     return {
       value: hasDefault ? defaultValue : false,
@@ -1049,7 +1046,7 @@ function controlFromTypeText(
     };
   }
 
-  if (isScalarNumberType(typeText)) {
+  if (isScalarType(typeText, "number")) {
     const hasDefault = typeof defaultValue === "number";
     const value = hasDefault ? defaultValue : 0;
     return { value, ...numberBounds(value), supplied: hasDefault || !optional };
@@ -1066,7 +1063,7 @@ function controlFromTypeText(
     };
   }
 
-  if (isScalarStringType(typeText) || typeText.includes("HTMLAttributes")) {
+  if (isScalarType(typeText, "string") || typeText.includes("HTMLAttributes")) {
     if (typeof defaultValue === "string")
       return { value: defaultValue, supplied: true };
 
@@ -1284,35 +1281,212 @@ function expandTypeText(script: string, typeText: string): string {
   return keys.map(key => `"${key}"`).join(" | ");
 }
 
+function isIdentChar(char: string | undefined): boolean {
+  return char !== undefined && IDENT_CHAR_RE.test(char);
+}
+
+function hasColorTypeName(source: string): boolean {
+  const token = "Color";
+  for (let index = 0; index <= source.length - token.length; index++) {
+    if (!source.startsWith(token, index))
+      continue;
+    if (isIdentChar(source[index - 1]) || isIdentChar(source[index + token.length]))
+      continue;
+    return true;
+  }
+  return false;
+}
+
+function importsRekaColor(source: string): boolean {
+  for (const match of source.matchAll(REKA_NAMED_IMPORT_RE)) {
+    for (const part of (match[1] ?? "").split(",")) {
+      const name = part.trim().replace(LEADING_TYPE_KEYWORD_RE, "").split(AS_CLAUSE_RE)[0]?.trim();
+      if (name === "Color")
+        return true;
+    }
+  }
+  return false;
+}
+
+function typeMentionsRekaColor(
+  script: string,
+  typeText: string,
+  seen = new Set<string>(),
+): boolean {
+  const cleaned = withoutComments(typeText);
+  if (hasColorTypeName(cleaned))
+    return true;
+  for (const name of cleaned.match(PASCAL_TYPE_NAME_RE) ?? []) {
+    if (seen.has(name))
+      continue;
+    seen.add(name);
+    const alias = typeAliasRhs(script, name);
+    if (alias && typeMentionsRekaColor(script, alias, seen))
+      return true;
+    const body = interfaceBody(script, name);
+    if (body && typeMentionsRekaColor(script, body, seen))
+      return true;
+  }
+  return false;
+}
+
+function cssVarColorFallback(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("var(") || !trimmed.endsWith(")"))
+    return null;
+  const comma = trimmed.indexOf(",");
+  if (comma === -1)
+    return null;
+  return trimmed.slice(comma + 1, -1).trim() || null;
+}
+
+function pickerHex(value: string): string | null {
+  if (isColorValue(value))
+    return colorToString(parseColor(value));
+  const fallback = cssVarColorFallback(value);
+  if (fallback && isColorValue(fallback))
+    return colorToString(parseColor(fallback));
+  return null;
+}
+
+function colorLeafSupplied(value: string): boolean {
+  return isColorValue(value);
+}
+
+function colorLeaves(
+  value: unknown,
+  prefix: string[],
+): { key: string; value: string; supplied: boolean }[] {
+  if (typeof value === "string") {
+    const hex = pickerHex(value);
+    if (!hex || prefix.length === 0)
+      return [];
+    return [{ key: prefix.join("."), value: hex, supplied: colorLeafSupplied(value) }];
+  }
+  if (Array.isArray(value))
+    return value.flatMap((item, index) => colorLeaves(item, [...prefix, String(index)]));
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, child]) => colorLeaves(child, [...prefix, key]));
+  }
+  return [];
+}
+
+function colorControlsFor(prop: string, value: unknown): FlatControls {
+  const leaves = value === undefined ? [] : colorLeaves(value, [prop]);
+  if (leaves.length === 0) {
+    return {
+      [prop]: { value: "#000000", kind: "color", colorRoot: prop, supplied: false },
+    };
+  }
+  return Object.fromEntries(
+    leaves.map(leaf => [
+      leaf.key,
+      {
+        value: leaf.value,
+        kind: "color" as const,
+        colorRoot: prop,
+        supplied: leaf.supplied,
+      },
+    ]),
+  );
+}
+
+export function hasColorRoot(controls: FlatControls, prop: string): boolean {
+  if (controls[prop]?.kind === "color")
+    return true;
+  const prefix = `${prop}.`;
+  return Object.entries(controls).some(
+    ([key, control]) => key.startsWith(prefix) && control.kind === "color",
+  );
+}
+
+function replaceColorProp(
+  controls: FlatControls,
+  prop: string,
+  leaves: { key: string; value: string }[],
+): FlatControls {
+  const result: FlatControls = {};
+  let inserted = false;
+  const leafControls: FlatControls = Object.fromEntries(
+    leaves.map(leaf => [
+      leaf.key,
+      { value: leaf.value, kind: "color" as const, colorRoot: prop, supplied: true },
+    ]),
+  );
+  const prefix = `${prop}.`;
+  for (const [key, control] of Object.entries(controls)) {
+    if (key === prop || key.startsWith(prefix)) {
+      if (!inserted) {
+        Object.assign(result, leafControls);
+        inserted = true;
+      }
+      continue;
+    }
+    result[key] = control;
+  }
+  if (!inserted)
+    Object.assign(result, leafControls);
+  return result;
+}
+
+/** Replace a Reka `Color` prop with one swatch per color leaf from a demo default. */
+export function applyStructuredColorDefaults(
+  controls: FlatControls,
+  trees: Record<string, unknown>,
+): FlatControls {
+  let next = controls;
+  for (const [prop, tree] of Object.entries(trees)) {
+    if (!hasColorRoot(next, prop))
+      continue;
+    const leaves = colorLeaves(tree, [prop]);
+    if (leaves.length === 0)
+      continue;
+    next = replaceColorProp(next, prop, leaves);
+  }
+  return next;
+}
+
 /** Literal `withDefaults` values from an SFC, ignoring factory defaults. */
 export function literalPropDefaults(source: string): Record<string, ControlValue> {
-  const { descriptor } = parse(source);
-  const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
-  return parseTypeDefaults(extractWithDefaultsBlock(script));
+  const defaults: Record<string, ControlValue> = {};
+  for (const [key, value] of Object.entries(literalStructuredDefaults(source))) {
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+      defaults[key] = value;
+  }
+  return defaults;
 }
 
 export function inferControlsFromSource(
   source: string,
   cvaSource?: string,
   importedTypes?: string,
+  limitToRoots?: ReadonlySet<string>,
 ): FlatControls {
   const { descriptor } = parse(source);
   const script = descriptor.scriptSetup?.content || descriptor.script?.content || "";
   const typeScript = importedTypes ? `${importedTypes}\n${script}` : script;
 
   const parsed = definedProps(script, typeScript);
-  const typeDefaults = parseTypeDefaults(extractWithDefaultsBlock(script));
+  const defaultsBlock = extractWithDefaultsBlock(script);
+  const structuredDefaults = parseStructuredDefaults(defaultsBlock);
+  const typeDefaults = parseTypeDefaults(defaultsBlock);
   const cvaDefaults = parseCvaDefaultVariants(cvaSource ?? "");
+  const rekaColor = importsRekaColor(typeScript);
 
   if (!parsed)
     return {};
   const controls: FlatControls = {};
 
-  for (const [key, { typeText, optional }] of Object.entries(parsed)) {
+  for (const [key, prop] of Object.entries(parsed)) {
+    const { typeText, optional } = prop;
     if (SKIP_PROPS.has(key))
       continue;
 
     const resolvedType = expandTypeText(typeScript, typeText);
+    if (rekaColor && typeMentionsRekaColor(typeScript, resolvedType)) {
+      Object.assign(controls, colorControlsFor(key, structuredDefaults[key]));
+      continue;
+    }
     let cvaOptions: Record<string, ControlValue> | undefined;
     const cvaProp = resolvedType.match(CVA_VARIANT_PROP);
     const cvaVariantName = cvaProp ? (cvaProp[1] ?? cvaProp[2]) : undefined;
@@ -1327,11 +1501,12 @@ export function inferControlsFromSource(
     if (control) {
       if (defaultValue !== undefined)
         control.supplied = true;
+      applyPreviewHints(control, prop.preview);
       controls[key] = control;
     }
   }
 
-  return controls;
+  return limitToRoots ? filterControlsByRoots(controls, limitToRoots) : controls;
 }
 
 export function demoNameToComponentName(name: string): string {

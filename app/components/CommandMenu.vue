@@ -1,39 +1,18 @@
 <script setup lang="ts">
 import { ChevronRight, Copy, CornerDownLeft, Square } from "@lucide/vue";
-import type { NavigationItem } from "~/lib/navigation";
+
+import { NAVIGATION } from "~/lib/navigation";
 
 type Props = {
-  tree?: {
-    children: NavigationItem[];
-    title: string;
-    path: string;
-    stem?: string;
-  };
   blocks?: { name: string; description: string; categories: string[] }[];
-  navItems?: { href: string; name: string }[];
 };
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   blocks: undefined,
-  navItems: undefined,
 });
 
-const docGroups = computed(() => {
-  if (!props.tree?.children) {
-    return [];
-  }
-
-  return props.tree.children
-    .filter(group => group.type === "group" && group.children?.length)
-    .map(group => ({
-      title: group.title,
-      items:
-        group.children?.filter(
-          (i: NavigationItem) => i.type === "page" || i.type === "component",
-        ) ?? [],
-    }))
-    .filter(group => group.items.length > 0);
-});
+const links = Object.values(NAVIGATION.main);
+const groups = await useNavGroups();
 
 const router = useRouter();
 const isMac = useIsMac();
@@ -97,10 +76,7 @@ const pmToDlxCommand: Record<string, string> = {
 
 const packageManager = config.config.value.packageManager || "pnpm";
 
-function handlePageHighlight(
-  isComponent: boolean,
-  item: { path: string; title?: string },
-) {
+function handlePageHighlight(isComponent: boolean, item: { path: string; title?: string }) {
   if (isComponent) {
     const componentName = item.path.split("/").pop();
     selectedType.value = "component";
@@ -112,11 +88,7 @@ function handlePageHighlight(
   }
 }
 
-function handleBlockHighlight(block: {
-  name: string;
-  description: string;
-  categories: string[];
-}) {
+function handleBlockHighlight(block: { name: string; description: string; categories: string[] }) {
   selectedType.value = "block";
   copyPayload.value = `${pmToDlxCommand[packageManager]} shadcn-vue@latest add ${block.name}`;
 }
@@ -154,12 +126,7 @@ onMounted(() => {
       e.preventDefault();
       open.value = !open.value;
     }
-    if (
-      e.key === "c"
-      && (e.metaKey || e.ctrlKey)
-      && open.value
-      && copyPayload.value
-    ) {
+    if (e.key === "c" && (e.metaKey || e.ctrlKey) && open.value && copyPayload.value) {
       runCommand(copy);
     }
   };
@@ -196,21 +163,14 @@ onMounted(() => {
         <DialogTitle>Search documentation...</DialogTitle>
         <DialogDescription>Search for a command to run...</DialogDescription>
       </DialogHeader>
-      <Command
-        highlight-on-hover
-        class="rounded-none bg-transparent"
-        :filter="filterCommandItem"
-      >
+      <Command highlight-on-hover class="rounded-none bg-transparent" :filter="filterCommandItem">
         <CommandInput
           v-model="searchQuery"
           placeholder="Search documentation..."
           class="h-9! py-0"
           wrapper-class="mb-0 h-9! rounded-md border border-input bg-input/50"
         />
-        <CommandList
-          v-if="listReady"
-          class="no-scrollbar min-h-80 scroll-pt-2 scroll-pb-1.5"
-        >
+        <CommandList v-if="listReady" class="no-scrollbar min-h-80 scroll-pt-2 scroll-pb-1.5">
           <CommandEmpty class="py-12 text-center text-sm text-muted-foreground">
             <span v-if="isSearching">Searching...</span>
             <span v-else>No results found.</span>
@@ -238,10 +198,9 @@ onMounted(() => {
               <ChevronRight />
               <div class="flex flex-col">
                 <span class="font-medium">{{ result.title }}</span>
-                <span
-                  v-if="result.description"
-                  class="text-xs text-muted-foreground"
-                >{{ result.description }}</span>
+                <span v-if="result.description" class="text-xs text-muted-foreground">{{
+                  result.description
+                }}</span>
                 <span
                   v-if="result.excerpt"
                   class="mt-1 line-clamp-1 text-xs text-muted-foreground"
@@ -252,17 +211,13 @@ onMounted(() => {
 
           <!-- Navigation Items -->
           <CommandGroup
-            v-if="
-              navItems
-                && navItems.length > 0
-                && (!searchQuery || searchQuery.length < 2)
-            "
+            v-if="!searchQuery || searchQuery.length < 2"
             heading="Pages"
             class="p-0!"
             heading-class="scroll-mt-16 p-3! pb-1!"
           >
             <CommandItem
-              v-for="item in navItems"
+              v-for="item in links"
               :key="item.href"
               :value="`Navigation ${item.name}`"
               @select="() => runCommand(() => router.push(item.href))"
@@ -280,7 +235,7 @@ onMounted(() => {
 
           <!-- Documentation Tree -->
           <CommandGroup
-            v-for="group in docGroups"
+            v-for="group in groups"
             :key="group.title"
             :heading="group.title"
             class="p-0!"
@@ -289,13 +244,9 @@ onMounted(() => {
             <CommandItem
               v-for="item in group.items"
               :key="item.title"
-              :value="
-                item.title?.toString() ? `${group.title} ${item.title}` : ''
-              "
+              :value="item.title?.toString() ? `${group.title} ${item.title}` : ''"
               :keywords="item.type === 'component' ? ['component'] : undefined"
-              @highlight="
-                () => handlePageHighlight(item.type === 'component', item)
-              "
+              @highlight="() => handlePageHighlight(item.type === 'component', item)"
               @select="() => runCommand(() => router.push(item.path))"
             >
               <div
@@ -336,18 +287,10 @@ onMounted(() => {
               v-for="block in blocks"
               :key="block.name"
               :value="block.name"
-              :keywords="[
-                'block',
-                block.name,
-                block.description,
-                ...block.categories,
-              ]"
+              :keywords="['block', block.name, block.description, ...block.categories]"
               @highlight="() => handleBlockHighlight(block)"
               @select="
-                () =>
-                  runCommand(() =>
-                    router.push(`/blocks/${block.categories[0]}#${block.name}`),
-                  )
+                () => runCommand(() => router.push(`/blocks/${block.categories[0]}#${block.name}`))
               "
             >
               <Square />
@@ -375,7 +318,7 @@ onMounted(() => {
           <CommandMenuKbd>
             <CornerDownLeft />
           </CommandMenuKbd>
-          <span>{{ selectedType === 'copy' ? 'Click to Copy' : 'Go to Page' }}</span>
+          <span>{{ selectedType === "copy" ? "Click to Copy" : "Go to Page" }}</span>
         </div>
         <Separator v-if="copyPayload" orientation="vertical" class="h-4!" />
         <div v-if="copyPayload" class="flex items-center gap-1">

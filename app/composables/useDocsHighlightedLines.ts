@@ -1,11 +1,11 @@
-import type { HighlightedToken } from "@sulaf/ui/components/ui/code-block";
 import type { MaybeRefOrGetter } from "vue";
+import { computed, shallowRef, toValue } from "vue";
+import type { HighlightedToken } from "@/components/ui/code-block";
 import {
   highlightCode,
 
   useHighlightedCode,
-} from "@sulaf/ui/components/ui/code-block";
-import { computed, shallowRef, toValue } from "vue";
+} from "@/components/ui/code-block";
 
 function highlightedLinesStateKey(code: string, language: string) {
   let h = 0;
@@ -18,7 +18,7 @@ function tokensAreHighlighted(line: HighlightedToken[]) {
   return line.some(token => token.htmlStyle);
 }
 
-/** SSR-safe Shiki lines for docs code blocks (matches @sulaf/ui tokens through hydration). */
+/** SSR-safe Shiki lines for docs code blocks (matches the code-block tokens through hydration). */
 export function useDocsHighlightedLines(
   code: MaybeRefOrGetter<string>,
   language: MaybeRefOrGetter<string>,

@@ -7,14 +7,11 @@ const props = withDefaults(
   { section: "Components" },
 );
 
-const { data } = await useNavigation();
+const groups = await useNavGroups();
 
-const list = computed(() => {
-  const sectionRoot = `/docs/${props.section.toLowerCase()}`;
-  const children
-    = data.value?.[0]?.children?.find(item => item.title === props.section)?.children ?? [];
-  return children.filter(item => item.path !== sectionRoot);
-});
+const list = computed(
+  () => groups.value.find(group => group.title === props.section)?.items ?? [],
+);
 </script>
 
 <template>
@@ -29,19 +26,7 @@ const list = computed(() => {
     >
       {{ component.title }}
 
-      <span v-if="component.new" class="flex size-2 rounded-full bg-green-500" title="New" />
-      <span
-        v-else-if="component.beta"
-        class="flex size-2 rounded-full bg-orange-500"
-        title="Beta"
-      />
-      <Badge
-        v-else-if="component.soon"
-        variant="secondary"
-        class="flex h-4 items-center justify-center rounded-sm bg-secondary/50 px-1.5 text-[0.6rem] font-semibold tracking-wider uppercase"
-      >
-        Soon
-      </Badge>
+      <NavBadge :item="component" class="text-[0.6rem] font-semibold tracking-wider uppercase" />
     </NuxtLink>
   </div>
 </template>

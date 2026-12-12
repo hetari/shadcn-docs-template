@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
+
 import { resolveComponentSourceCode } from "~/lib/resolve-component-source-code";
 
 const props = withDefaults(
@@ -18,27 +19,12 @@ const props = withDefaults(
   },
 );
 
-const code = ref("");
-let loadGeneration = 0;
-
-async function loadSource() {
-  const generation = ++loadGeneration;
-  if (!props.name) {
-    if (generation === loadGeneration)
-      code.value = "";
-    return;
-  }
-  const result = await resolveComponentSourceCode(props.name, props.language);
-  if (generation === loadGeneration)
-    code.value = result;
-}
-
-watch(
-  () => [props.name, props.language] as const,
-  () => void loadSource(),
+// useAsyncData puts the source in the payload, so the browser does not fetch it again.
+const { data: code } = await useAsyncData(
+  () => `component-source:${props.language}:${props.name ?? ""}`,
+  async () => (props.name ? resolveComponentSourceCode(props.name, props.language) : ""),
+  { default: () => "" },
 );
-
-await loadSource();
 
 const codeBlockProps = computed(() => ({
   code: code.value,

@@ -11,7 +11,9 @@ const props = defineProps<{
 </script>
 
 <template>
+  <!-- Hidden panels stay mounted so they are in the prerendered HTML. -->
   <Tabs
+    :unmount-on-hide="false"
     :default-value="defaultValue"
     :model-value="modelValue"
     :class="cn('relative mt-6 w-full', props.class)"

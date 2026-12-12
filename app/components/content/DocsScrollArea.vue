@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ScrollAreaRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import { ScrollArea } from "@sulaf/ui/components/ui/scroll-area";
 import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const props = defineProps<
   ScrollAreaRootProps & {
@@ -18,7 +18,10 @@ const delegatedProps = reactiveOmit(props, "class", "viewportClass", "horizontal
 
 const rootClass = computed(() => cn("docs-scroll-area-root", props.class));
 
-const mergedViewportClass = computed(() => cn(props.horizontal && "pb-2.5", props.viewportClass));
+// Horizontal previews: contain only x-axis so wheel scroll chains to the page when y has no overflow.
+const mergedViewportClass = computed(() =>
+  cn(props.horizontal && "overscroll-x-contain pb-2.5", props.viewportClass),
+);
 
 const fallbackViewportClass = computed(() =>
   cn(

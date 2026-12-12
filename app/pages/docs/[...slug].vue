@@ -100,10 +100,7 @@ defineOgImage("Custom", {
                   />
                 </div>
               </div>
-              <p
-                v-if="page.description"
-                class="text-[1.05rem] text-balance text-muted-foreground sm:text-base"
-              >
+              <p v-if="page.description" class="text-[1.05rem] text-muted-foreground sm:text-base">
                 {{ page.description }}
               </p>
             </div>

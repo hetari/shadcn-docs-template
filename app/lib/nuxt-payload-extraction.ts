@@ -1,22 +1,14 @@
-import { CLI_SCRIPT_EXTENSION_RE, PATH_SEPARATOR_RE } from "./regexp/nuxt-cli";
+import { CLI_SCRIPT_EXTENSION_RE, PATH_SEGMENT_RE } from "../../shared/regexp/path";
 
 export type NuxtPayloadExtraction = false | "client";
 
 const PAYLOAD_EXTRACTION_OFF_ENV = "NUXT_DOCS_DISABLE_PAYLOAD_EXTRACTION";
 
 /** Nuxt global options that take a separate argv value after the flag. */
-const NUXT_OPTION_VALUE_NEXT = new Set([
-  "-c",
-  "--cwd",
-  "-h",
-  "--host",
-  "-p",
-  "--port",
-  "--dotenv",
-]);
+const NUXT_OPTION_VALUE_NEXT = new Set(["-c", "--cwd", "-h", "--host", "-p", "--port", "--dotenv"]);
 
 function nuxtCliBasename(arg: string): string {
-  const segment = arg.split(PATH_SEPARATOR_RE).pop() ?? arg;
+  const segment = arg.split(PATH_SEGMENT_RE).pop() ?? arg;
   return segment.replace(CLI_SCRIPT_EXTENSION_RE, "");
 }
 

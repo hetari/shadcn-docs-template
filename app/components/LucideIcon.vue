@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Component } from "vue";
+import { ICON_PREFIX_RE, LUCIDE_PREFIX_RE } from "~~/shared/regexp/surface";
+
 import { loadLucideIcon } from "~/lib/lucide-icon-loader";
-import { ICON_PREFIX_RE, LUCIDE_PREFIX_RE } from "~/lib/regexp/ui";
 
 const props = defineProps<{
   name: string;

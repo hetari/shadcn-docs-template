@@ -5,6 +5,8 @@ import type {
   DropdownMenuSubContentProps,
   PopoverContentEmits,
   PopoverContentProps,
+  SelectContentEmits,
+  SelectContentProps,
   TooltipArrowProps,
   TooltipContentEmits,
   TooltipContentProps,
@@ -51,6 +53,11 @@ type RekaShadcnTooltipContent = RekaPrimitiveComponent<
   TooltipContentProps & ShadcnFloatingClass,
   TooltipContentEmits
 >;
+type RekaSelectContent = RekaPrimitiveComponent<SelectContentProps, SelectContentEmits>;
+type RekaShadcnSelectContent = RekaPrimitiveComponent<
+  SelectContentProps & ShadcnFloatingClass,
+  SelectContentEmits
+>;
 
 /**
  * vue-tsc resolves upstream Reka floating SFC exports as `never` without
@@ -64,6 +71,7 @@ declare module "reka-ui" {
   export const TooltipPortal: RekaTooltipPortal;
   export const TooltipArrow: RekaTooltipArrow;
   export const TooltipContent: RekaTooltipContent;
+  export const SelectContent: RekaSelectContent;
   export const PopoverContent: RekaPopoverContent;
   export const DropdownMenuContent: RekaDropdownMenuContent;
   export const DropdownMenuSubContent: RekaDropdownMenuSubContent;
@@ -72,6 +80,7 @@ declare module "reka-ui" {
 declare module "@vue/runtime-core" {
   export interface GlobalComponents {
     TooltipContent: RekaShadcnTooltipContent;
+    SelectContent: RekaShadcnSelectContent;
     PopoverContent: RekaPopoverContent;
     DropdownMenuContent: RekaDropdownMenuContent;
     DropdownMenuSubContent: RekaDropdownMenuSubContent;

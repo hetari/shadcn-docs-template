@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "@lucide/vue";
-import { buttonVariants } from "@sulaf/ui/components/ui/button";
 import { cn } from "cn";
+import { buttonVariants } from "@/components/ui/button";
 
 export type DocNeighbourLink = {
   path: string;

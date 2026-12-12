@@ -1,8 +1,7 @@
+import { INSTALL_TEST_FILE_RE } from "~~/shared/regexp/path";
+import { FILE_EXT_RE } from "~~/shared/regexp/surface";
 import { readdir, realpath, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
-
-import { INSTALL_TEST_FILE_RE } from "~/lib/regexp/path";
-import { FILE_EXT_RE } from "~/lib/regexp/ui";
 
 import type { ResolvedSourcesConfig } from "./types";
 import { isPathContainedInRoot, SourcePathError } from "./path-guards";
@@ -82,13 +81,22 @@ function withDuplicateTitles(steps: ManualInstallStepDraft[]): ManualInstallStep
   });
 }
 
+function installFolderCandidates(folder: string): string[] {
+  const candidates = [folder];
+  if (!folder.includes("/")) {
+    candidates.push(`components/${folder}`, `components/ui/${folder}`);
+  }
+  return [...new Set(candidates)];
+}
+
 function sortInstallSteps(
   steps: ManualInstallStepDraft[],
   folder: string,
 ): ManualInstallStepDraft[] {
+  const mainName = folder.split("/").pop() ?? folder;
   return steps.toSorted((a, b) => {
-    const mainA = a.filename.replace(FILE_EXT_RE, "").toLowerCase() === folder.toLowerCase();
-    const mainB = b.filename.replace(FILE_EXT_RE, "").toLowerCase() === folder.toLowerCase();
+    const mainA = a.filename.replace(FILE_EXT_RE, "").toLowerCase() === mainName.toLowerCase();
+    const mainB = b.filename.replace(FILE_EXT_RE, "").toLowerCase() === mainName.toLowerCase();
     if (mainA && !mainB)
       return -1;
     if (!mainA && mainB)
@@ -103,6 +111,35 @@ function sortInstallSteps(
       return -1;
     return a.filename.localeCompare(b.filename);
   });
+}
+
+async function stepsForCandidate(
+  candidate: string,
+  config: ResolvedSourcesConfig,
+  rootDir: string,
+): Promise<ManualInstallStepDraft[]> {
+  const steps: ManualInstallStepDraft[] = [];
+
+  await Promise.all(
+    config.installRoots.map(async (installRoot) => {
+      const targetDir = join(rootDir, installRoot, candidate);
+      try {
+        const canonicalInstallRoot = await realpath(join(rootDir, installRoot));
+        const info = await stat(targetDir);
+        if (!info.isDirectory())
+          return;
+        const canonicalTarget = await realpath(targetDir);
+        if (!isPathContainedInRoot(canonicalTarget, canonicalInstallRoot))
+          return;
+        await walkInstallFiles(targetDir, rootDir, installRoot, candidate, steps);
+      }
+      catch {
+        // skip missing or unreadable install roots
+      }
+    }),
+  );
+
+  return steps;
 }
 
 export async function listManualInstallSteps(
@@ -121,25 +158,12 @@ export async function listManualInstallSteps(
     throw new SourcePathError(400, "Folder outside install roots");
   }
 
-  const steps: ManualInstallStepDraft[] = [];
-  await Promise.all(
-    config.installRoots.map(async (installRoot) => {
-      const targetDir = join(rootDir, installRoot, folder);
-      try {
-        const canonicalInstallRoot = await realpath(join(rootDir, installRoot));
-        const info = await stat(targetDir);
-        if (!info.isDirectory())
-          return;
-        const canonicalTarget = await realpath(targetDir);
-        if (!isPathContainedInRoot(canonicalTarget, canonicalInstallRoot))
-          return;
-        await walkInstallFiles(targetDir, rootDir, installRoot, folder, steps);
-      }
-      catch {
-        // skip missing or unreadable install roots
-      }
-    }),
+  const grouped = await Promise.all(
+    installFolderCandidates(folder).map(candidate =>
+      stepsForCandidate(candidate, config, rootDir),
+    ),
   );
+  const steps = grouped.find(group => group.length > 0) ?? [];
 
   return withDuplicateTitles(sortInstallSteps(steps, folder));
 }

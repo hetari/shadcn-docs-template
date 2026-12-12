@@ -2,43 +2,47 @@ import { constants } from "node:fs";
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+
 import { looksLikeSourcePath } from "./classify";
-import { generatePreviewGlobsModule } from "./generate-preview-globs";
 import {
-  appPathToPreviewGlobKey,
-  codeTabCandidatePaths,
-  previewCandidatePaths,
-  resolveFirstExistingPath,
-} from "./lookup";
+  generatePreviewGlobsModule,
+  previewGlobModuleMentionsInstall,
+} from "./generate-preview-globs";
+import { appPathToPreviewGlobKey, demoCandidatePaths } from "./lookup";
 import { resolveSourcesConfig } from "./resolve-config";
+
+const exampleName = "ButtonDemo";
+
+function resolveFirstExistingPath(name: string, config: Parameters<typeof demoCandidatePaths>[1], exists: (appPath: string) => boolean) {
+  return demoCandidatePaths(name, config).find(exists) ?? null;
+}
 
 const rootDir = resolve(import.meta.dirname, "../../..");
 
 describe("sources defaults", () => {
   const config = resolveSourcesConfig();
 
-  it("omitted config resolves ButtonDemo to the in-app demo file", () => {
-    const expected = "app/components/demo/ButtonDemo.vue";
+  it("omitted config resolves an example name to the in-app demo file", () => {
+    const expected = `app/components/demo/${exampleName}.vue`;
     const resolved = resolveFirstExistingPath(
-      "ButtonDemo",
+      exampleName,
       config,
       appPath => appPath === expected,
-      "preview",
     );
     expect(resolved).toBe(expected);
   });
 
-  it("treats ButtonDemo as a content name and the demo file as a source path", () => {
-    expect(looksLikeSourcePath("ButtonDemo", config)).toBe(false);
-    expect(looksLikeSourcePath("app/components/demo/ButtonDemo.vue", config)).toBe(true);
+  it("treats an example name as a content name and the demo file as a source path", () => {
+    expect(looksLikeSourcePath(exampleName, config)).toBe(false);
+    expect(looksLikeSourcePath(`app/components/demo/${exampleName}.vue`, config)).toBe(true);
   });
 
-  it("uses name.vue for preview but adds Demo.vue only for the code tab", () => {
-    const preview = previewCandidatePaths("ButtonDemo", config);
-    const codeTab = codeTabCandidatePaths("ButtonDemo", config);
-    expect(preview).toContain("app/components/demo/ButtonDemo.vue");
-    expect(preview).not.toContain("app/components/demo/ButtonDemoDemo.vue");
-    expect(codeTab).toContain("app/components/demo/ButtonDemoDemo.vue");
+  it("tries name.vue before the Demo-suffixed file, in one list", () => {
+    const candidates = demoCandidatePaths(exampleName, config);
+    const plain = candidates.indexOf(`app/components/demo/${exampleName}.vue`);
+    const suffixed = candidates.indexOf(`app/components/demo/${exampleName}Demo.vue`);
+    expect(plain).toBeGreaterThanOrEqual(0);
+    expect(suffixed).toBeGreaterThan(plain);
   });
 
   it("generated module text quotes default demo and ui roots with vue, index.ts, and variants.ts", () => {
@@ -48,29 +52,39 @@ describe("sources defaults", () => {
     expect(source).toContain("\"../components/ui/*.vue\"");
     expect(source).toContain("index.ts");
     expect(source).toContain("variants.ts");
-    expect(source).not.toMatch(/import\.meta\.glob\([^)]*install/);
+    expect(previewGlobModuleMentionsInstall(source)).toBe(false);
   });
 
   it("maps app source paths to preview glob keys", () => {
-    expect(appPathToPreviewGlobKey("app/components/demo/ButtonDemo.vue"))
-      .toBe("../components/demo/ButtonDemo.vue");
-    expect(appPathToPreviewGlobKey("./app/components/demo/ButtonDemo.vue"))
-      .toBe("../components/demo/ButtonDemo.vue");
+    expect(appPathToPreviewGlobKey(`app/components/demo/${exampleName}.vue`)).toBe(
+      `../components/demo/${exampleName}.vue`,
+    );
+    expect(appPathToPreviewGlobKey(`./app/components/demo/${exampleName}.vue`)).toBe(
+      `../components/demo/${exampleName}.vue`,
+    );
   });
 
   it("maps a parent monorepo package root onto app/generated", () => {
-    expect(appPathToPreviewGlobKey("../../packages/ui/src/components/ui"))
-      .toBe("../../../../packages/ui/src/components/ui");
-    const source = generatePreviewGlobsModule(resolveSourcesConfig({
-      demoRoots: ["../../packages/registry/src/examples"],
-      uiRoots: ["../../packages/ui/src/components/ui"],
-      componentRoots: ["../../packages/registry/src/components"],
-    }));
-    expect(source).toContain("import.meta.glob(\"../../../../packages/registry/src/examples/**/*.vue\"");
+    expect(appPathToPreviewGlobKey("../../packages/ui/src/components/ui")).toBe(
+      "../../../../packages/ui/src/components/ui",
+    );
+    const source = generatePreviewGlobsModule(
+      resolveSourcesConfig({
+        demoRoots: ["../../packages/registry/src/examples"],
+        uiRoots: ["../../packages/ui/src/components/ui"],
+        componentRoots: ["../../packages/registry/src/components"],
+      }),
+    );
+    expect(source).toContain(
+      "import.meta.glob(\"../../../../packages/registry/src/examples/**/*.vue\"",
+    );
     expect(source).toContain("\"../../../../packages/registry/src/components/**/types.ts\"");
   });
 
-  it("resolves the default ButtonDemo file on disk", async () => {
-    await access(resolve(rootDir, "app/components/demo/ButtonDemo.vue"), constants.R_OK);
+  it("resolves a registry example file on disk", async () => {
+    await access(
+      resolve(rootDir, `app/components/demo/${exampleName}.vue`),
+      constants.R_OK,
+    );
   });
 });

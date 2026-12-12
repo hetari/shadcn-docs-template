@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importModuleSpecifier } from "./preview-import";
+import { importModuleSpecifier } from "./imports";
 
 describe("importModuleSpecifier", () => {
   it("coalesces quote-specific path captures", () => {

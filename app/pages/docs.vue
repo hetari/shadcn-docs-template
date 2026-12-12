@@ -11,7 +11,7 @@ const docData = computed(() => data.value?.find(i => i.stem === "docs"));
       "
       :class="docData && 'lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'"
     >
-      <DocsSidebar v-if="docData" :tree="docData" />
+      <DocsSidebar v-if="docData" />
       <div class="size-full">
         <NuxtPage />
       </div>

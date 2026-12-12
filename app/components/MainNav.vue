@@ -2,28 +2,29 @@
 import type { HTMLAttributes } from "vue";
 import { cn } from "cn";
 
+import { NAVIGATION } from "~/lib/navigation";
+
 const props = defineProps<{
-  items: { href: string; name: string }[];
   class?: HTMLAttributes["class"];
 }>();
 
 const { path } = toRefs(useRoute());
+const links = Object.values(NAVIGATION.main);
 </script>
 
 <template>
   <nav :class="cn('items-center', props.class)" aria-label="Main Navigation">
-    <Button v-for="item in items" :key="item.href" as-child size="sm" variant="ghost">
+    <Button v-for="link in links" :key="link.href" as-child size="sm" variant="ghost">
       <NuxtLink
-        prefetch-on="interaction"
         :class="
           cn(
             'transition-colors hover:text-primary',
-            path === item.href ? 'text-primary' : 'text-muted-foreground',
+            path === link.href ? 'text-primary' : 'text-muted-foreground',
           )
         "
-        :to="item.href"
+        :to="link.href"
       >
-        {{ item.name }}
+        {{ link.name }}
       </NuxtLink>
     </Button>
   </nav>

@@ -1,4 +1,5 @@
-import { LEADING_SLASH_RE, TRAILING_SLASH_RE } from "~/lib/regexp/path";
+import { LEADING_SLASH_RE, TRAILING_SLASH_RE } from "~~/shared/regexp/path";
+
 import { appPathToPreviewGlobKey } from "./glob-keys";
 
 export function resolveSpecifierModulePath(

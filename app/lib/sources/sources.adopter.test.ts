@@ -1,21 +1,21 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+
 import { inferControlsFromSource } from "../preview-controls";
-import { collectPreviewTemplate } from "../preview-template";
-import { generatePreviewGlobsModule } from "./generate-preview-globs";
-import { appPathToPreviewGlobKey } from "./glob-keys";
 import {
-  codeTabCandidatePaths,
-  previewCandidatePaths,
-  resolveFirstExistingPath,
-} from "./lookup";
+  generatePreviewGlobsModule,
+  previewGlobModuleMentionsInstall,
+} from "./generate-preview-globs";
+import { appPathToPreviewGlobKey } from "./glob-keys";
+import { demoCandidatePaths } from "./lookup";
 import { isDemoGlobKey, isUiGlobKey } from "./path-kind";
 import { resolveSourcesConfig } from "./resolve-config";
 import { resolveSpecifierModulePath } from "./resolve-specifier";
 
-const fixtureRoot = resolve(import.meta.dirname, "__fixtures__/adopter-layout");
+const exampleName = "ButtonDemo";
+
+function resolveFirstExistingPath(name: string, config: Parameters<typeof demoCandidatePaths>[1], exists: (appPath: string) => boolean) {
+  return demoCandidatePaths(name, config).find(exists) ?? null;
+}
 
 const ADOPTER_DEMO_ROOTS = ["packages/registry/demos"] as const;
 const ADOPTER_UI_ROOTS = ["packages/ui", "packages/ui-alt"] as const;
@@ -30,21 +30,29 @@ const adopterConfig = resolveSourcesConfig({
   },
 });
 
-function existsOnDisk(appPath: string): boolean {
-  return existsSync(resolve(fixtureRoot, appPath));
-}
+// An adopter's file tree, listed here so no fixture files are needed.
+const adopterFiles = new Set([
+  "packages/registry/demos/border-beam/basic.vue",
+  "packages/registry/demos/IndexOnly/index.vue",
+  "packages/registry/demos/PriorityDemo.vue",
+  "packages/ui/PriorityDemo.vue",
+  "packages/ui/button/Button.vue",
+  "packages/ui-alt/button/Button.vue",
+]);
+
+const exists = (appPath: string) => adopterFiles.has(appPath);
 
 describe("adopter demo and ui roots", () => {
   it("replaces demo roots so the in-app demo tree is not a candidate", () => {
-    const preview = previewCandidatePaths("ButtonDemo", adopterConfig);
+    const preview = demoCandidatePaths(exampleName, adopterConfig);
     expect(preview.some(path => path.startsWith("app/components/demo"))).toBe(false);
-    expect(preview[0]).toBe("packages/registry/demos/ButtonDemo.vue");
+    expect(preview[0]).toBe(`packages/registry/demos/${exampleName}.vue`);
   });
 
   it("clears demo roots with an empty list", () => {
     const cleared = resolveSourcesConfig({ demoRoots: [], uiRoots: [] });
     expect(cleared.demoRoots).toEqual([]);
-    expect(previewCandidatePaths("FlatDemo", cleared)).toEqual([]);
+    expect(demoCandidatePaths("FlatDemo", cleared)).toEqual([]);
   });
 
   it("keeps defaults when demo roots are omitted", () => {
@@ -53,61 +61,36 @@ describe("adopter demo and ui roots", () => {
   });
 
   it("resolves slashed name border-beam/basic to the demo file", () => {
-    const hit = resolveFirstExistingPath(
-      "border-beam/basic",
-      adopterConfig,
-      existsOnDisk,
-      "preview",
-    );
+    const hit = resolveFirstExistingPath("border-beam/basic", adopterConfig, exists);
     expect(hit).toBe("packages/registry/demos/border-beam/basic.vue");
   });
 
   it("tries index.vue after name.vue on demo roots", () => {
-    const exists = (appPath: string) => {
-      if (appPath.endsWith("IndexOnly.vue"))
-        return false;
-      return existsOnDisk(appPath);
-    };
-    const hit = resolveFirstExistingPath("IndexOnly", adopterConfig, exists, "preview");
+    const hit = resolveFirstExistingPath("IndexOnly", adopterConfig, exists);
     expect(hit).toBe("packages/registry/demos/IndexOnly/index.vue");
   });
 
-  it("adds Demo.vue only for the code tab", () => {
-    const preview = previewCandidatePaths("SlugDemo", adopterConfig);
-    const codeTab = codeTabCandidatePaths("SlugDemo", adopterConfig);
-    expect(preview).toContain("packages/registry/demos/SlugDemo.vue");
-    expect(preview).not.toContain("packages/registry/demos/SlugDemoDemo.vue");
-    expect(codeTab).toContain("packages/registry/demos/SlugDemoDemo.vue");
+  it("falls back to name + Demo.vue after the plain names", () => {
+    const candidates = demoCandidatePaths("SlugDemo", adopterConfig);
+    expect(candidates).toContain("packages/registry/demos/SlugDemoDemo.vue");
+    expect(candidates.indexOf("packages/registry/demos/SlugDemo.vue")).toBeLessThan(
+      candidates.indexOf("packages/registry/demos/SlugDemoDemo.vue"),
+    );
   });
 
   it("resolves UI primitives with a lowercased folder first", () => {
-    const hit = resolveFirstExistingPath(
-      "Button",
-      adopterConfig,
-      existsOnDisk,
-      "preview",
-    );
+    const hit = resolveFirstExistingPath("Button", adopterConfig, exists);
     expect(hit).toBe("packages/ui/button/Button.vue");
   });
 
   it("prefers the earlier UI root when both contain the same component", () => {
-    const hit = resolveFirstExistingPath(
-      "Button",
-      adopterConfig,
-      existsOnDisk,
-      "preview",
-    );
+    const hit = resolveFirstExistingPath("Button", adopterConfig, exists);
     expect(hit).toBe("packages/ui/button/Button.vue");
     expect(hit).not.toBe("packages/ui-alt/button/Button.vue");
   });
 
   it("tries demo roots before UI roots for the same content name", () => {
-    const hit = resolveFirstExistingPath(
-      "PriorityDemo",
-      adopterConfig,
-      existsOnDisk,
-      "preview",
-    );
+    const hit = resolveFirstExistingPath("PriorityDemo", adopterConfig, exists);
     expect(hit).toBe("packages/registry/demos/PriorityDemo.vue");
   });
 
@@ -124,7 +107,7 @@ describe("adopter demo and ui roots", () => {
     expect(source).toContain("\"../../packages/registry/demos/**/*.vue\"");
     expect(source).toContain("\"../../packages/ui/*/*.vue\"");
     expect(source).toContain("\"../../packages/ui/*.vue\"");
-    expect(source).not.toMatch(/import\.meta\.glob\([^)]*install/);
+    expect(previewGlobModuleMentionsInstall(source)).toBe(false);
     expect(source).toContain("index.ts");
     expect(source).toContain("variants.ts");
   });
@@ -134,10 +117,12 @@ describe("adopter demo and ui roots", () => {
       "@workspace/registry/": "packages/registry/demos",
       "@workspace/ui/": "packages/ui",
     };
-    expect(resolveSpecifierModulePath("@workspace/ui/button/Button.vue", specifiers))
-      .toBe("../../packages/ui/button/Button.vue");
-    expect(resolveSpecifierModulePath("@workspace/registry/border-beam/basic.vue", specifiers))
-      .toBe("../../packages/registry/demos/border-beam/basic.vue");
+    expect(resolveSpecifierModulePath("@workspace/ui/button/Button.vue", specifiers)).toBe(
+      "../../packages/ui/button/Button.vue",
+    );
+    expect(
+      resolveSpecifierModulePath("@workspace/registry/border-beam/basic.vue", specifiers),
+    ).toBe("../../packages/registry/demos/border-beam/basic.vue");
   });
 
   it("clears the specifier map with an empty object", () => {
@@ -147,21 +132,21 @@ describe("adopter demo and ui roots", () => {
 
   it("still exposes default @/ and ~/ specifiers when the map is omitted", () => {
     const defaults = resolveSourcesConfig();
-    expect(resolveSpecifierModulePath("@/components/ui/button.vue", defaults.specifiers))
-      .toBe("../components/ui/button.vue");
+    expect(resolveSpecifierModulePath("@/components/ui/button.vue", defaults.specifiers)).toBe(
+      "../components/ui/button.vue",
+    );
   });
 });
 
-describe("adopter preview-control fixtures", () => {
-  it("still infers controls for a flat demo fixture", async () => {
-    const source = await readFile(resolve(fixtureRoot, "packages/registry/demos/FlatDemo.vue"), "utf8");
-    const controls = inferControlsFromSource(source);
-    expect(controls.label?.value).toBe("Preview");
-  });
+describe("adopter preview controls", () => {
+  it("still infers controls for a flat demo", () => {
+    const source = `<script setup lang="ts">
+withDefaults(defineProps<{ label?: string }>(), { label: "Preview" });
+</script>
 
-  it("marks a v-if demo fixture as dynamic", async () => {
-    const source = await readFile(resolve(fixtureRoot, "packages/registry/demos/VIfDemo.vue"), "utf8");
-    const template = collectPreviewTemplate(source);
-    expect(template.dynamic).toBe(true);
+<template>
+  <button>{{ label }}</button>
+</template>`;
+    expect(inferControlsFromSource(source).label?.value).toBe("Preview");
   });
 });

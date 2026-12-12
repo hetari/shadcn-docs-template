@@ -83,3 +83,25 @@ export const previewRawTs = import.meta.glob([${tsPatternList}], {
 });
 `;
 }
+
+/** True when a generated `import.meta.glob(...)` argument mentions install. */
+export function previewGlobModuleMentionsInstall(source: string): boolean {
+  const marker = "import.meta.glob(";
+  let from = 0;
+
+  while (from < source.length) {
+    const start = source.indexOf(marker, from);
+    if (start === -1)
+      return false;
+
+    const open = start + marker.length;
+    const close = source.indexOf(")", open);
+    const argument = source.slice(open, close === -1 ? source.length : close);
+    if (argument.includes("install"))
+      return true;
+
+    from = close === -1 ? source.length : close + 1;
+  }
+
+  return false;
+}

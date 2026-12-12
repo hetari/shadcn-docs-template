@@ -1,4 +1,4 @@
-import { BACKSLASH_RE } from "~/lib/regexp/path";
+import { BACKSLASH_RE } from "../../../shared/regexp/path";
 
 /** Directory of the generated `preview-globs` module, relative to the Nuxt root. */
 export const PREVIEW_GLOBS_MODULE_DIR = "app/generated";

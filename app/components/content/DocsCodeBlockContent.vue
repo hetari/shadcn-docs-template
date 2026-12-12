@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes, VNode } from "vue";
+import { TRAILING_NEWLINE_RE } from "~~/shared/regexp/text";
 import { cn } from "cn";
 import { Primitive } from "reka-ui";
 import { Comment, Fragment, Text, useSlots } from "vue";
 import { CodeBlockLine } from "@/components/ui/code-block";
-import { TRAILING_NEWLINE_RE } from "~/lib/regexp/ui";
 
 const props = withDefaults(
   defineProps<{

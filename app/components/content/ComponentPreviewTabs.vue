@@ -10,7 +10,6 @@ import type { ControlValue } from "~/lib/preview-controls";
 
 const {
   component,
-  componentName,
   resolvedPath,
   class: className,
   hideCode = false,
@@ -18,9 +17,7 @@ const {
   align = "center",
   customize = false,
   replay = false,
-  customizeTarget,
   values,
-  customizeSlot = "Preview",
 } = defineProps<{
   component: Component;
   componentName: string;
@@ -31,73 +28,29 @@ const {
   align?: "center" | "start" | "end";
   customize?: boolean;
   replay?: boolean;
-  customizeTarget?: string;
   values?: Record<string, ControlValue>;
-  customizeSlot?: string;
 }>();
 
-const customizeOn = computed(() => customize);
-const replayOn = computed(() => replay);
 const rerunKey = shallowRef(0);
-const showPanelBody = shallowRef(false);
-const queuedRerun = shallowRef(0);
-const nuxtApp = useNuxtApp();
-const replayReady = shallowRef(import.meta.client && !nuxtApp.isHydrating);
 const isMobile = useMediaQuery("(max-width: 767px)");
 const reduceMotion = useReducedMotion();
 const panelId = useId();
-const frameRef = useTemplateRef<HTMLElement>("previewFrame");
-if (import.meta.client && !replayReady.value) {
-  nuxtApp.hooks.hookOnce("app:suspense:resolve", () => {
-    replayReady.value = true;
-    if (queuedRerun.value)
-      rerunKey.value += queuedRerun.value;
-  });
-}
+const stageRef = useTemplateRef<HTMLElement>("stage");
+useOwnIds(stageRef);
 
-const previewCustomizeOptions = {
-  customize: customizeOn,
-  component: toRef(() => component),
-  resolvedPath: toRef(() => resolvedPath),
-  componentName: toRef(() => componentName),
-  customizeTarget: toRef(() => customizeTarget),
-  initialValues: toRef(() => values),
-  customizeSlot: toRef(() => customizeSlot),
-};
-
-const { usePreviewCustomize } = await import("~/composables/usePreviewCustomize");
-
+const { usePreviewControls } = await import("~/composables/usePreviewControls");
 const {
-  activeComponent,
-  boundProps,
   controls,
   controlsOpen,
-  copySource,
   hasControls,
-  previewDynamic,
+  props,
+  resetControls,
   setControl,
-  showCustomizeSlot,
-  slotText,
   toggleControlsPanel,
-} = usePreviewCustomize(previewCustomizeOptions);
+} = await usePreviewControls({ enabled: customize, resolvedPath, values });
 
-const showControlsButton = computed(() => {
-  if (!customizeOn.value)
-    return false;
-  if (previewDynamic.value)
-    return hasControls.value;
-  return true;
-});
-const showToolbar = computed(() => replayOn.value || showControlsButton.value);
-const previewIs = computed(() => {
-  if (!customizeOn.value)
-    return component;
-  return activeComponent.value ?? component;
-});
-const previewKey = computed(() =>
-  replayOn.value ? `${componentName}:${rerunKey.value}` : componentName,
-);
-const previewProps = computed(() => (customizeOn.value ? boundProps.value : {}));
+const showControlsButton = computed(() => customize && hasControls.value);
+const showToolbar = computed(() => replay || showControlsButton.value);
 
 const PANEL_WIDTH_PX = 250;
 
@@ -159,40 +112,13 @@ const panelBodyTransition = computed(() =>
   reduceMotion.value ? PANEL_REDUCE_TRANSITION : panelShellTransition.value,
 );
 
-function resetPreviewScroll() {
-  frameRef.value
-    ?.querySelector<HTMLElement>("[data-slot=\"preview-stage\"] [data-reka-scroll-area-viewport]")
-    ?.scrollTo({ top: 0, left: 0 });
-}
-
 function replayPreview() {
-  if (!replayReady.value) {
-    queuedRerun.value += 1;
-    return;
-  }
   rerunKey.value += 1;
 }
-
-watch(rerunKey, () => {
-  nextTick(resetPreviewScroll);
-});
-
-function onPanelShellAnimationComplete() {
-  if (!controlsOpen.value)
-    showPanelBody.value = false;
-}
-
-watch(controlsOpen, async (open) => {
-  if (open) {
-    showPanelBody.value = true;
-    await nextTick();
-  }
-});
 </script>
 
 <template>
   <div
-    ref="previewFrame"
     :class="
       cn(
         'not-prose my-6 flex flex-col gap-1 rounded-xl bg-accent p-1 text-foreground first:mt-0',
@@ -205,42 +131,28 @@ watch(controlsOpen, async (open) => {
       class="relative flex min-w-0 flex-col rounded-lg bg-background md:flex-row md:items-stretch"
     >
       <div
+        ref="stage"
         data-slot="preview-stage"
         :class="
-          cn(
-            'relative flex min-h-0 min-w-0 flex-col md:flex-1',
-            'max-h-[min(80svh,56rem)] min-h-100',
-            chromeLessOnMobile && 'max-sm:min-h-0',
-          )
+          cn('relative flex min-w-0 flex-col md:flex-1', chromeLessOnMobile && 'max-sm:min-h-0')
         "
       >
-        <DocsScrollArea
-          horizontal
-          type="auto"
-          class="size-full min-h-0 min-w-0"
-          viewport-class="h-full min-h-0 overscroll-contain"
+        <div
+          :key="rerunKey"
+          :class="
+            cn(
+              'flex min-h-100 w-full min-w-0 justify-center px-6 py-16 sm:px-10',
+              align === 'end' ? 'items-end' : align === 'start' ? 'items-start' : 'items-center',
+              chromeLessOnMobile && 'max-sm:min-h-0 max-sm:py-8',
+            )
+          "
         >
-          <div
-            :class="
-              cn(
-                'flex min-h-100 w-max min-w-full justify-center px-6 py-16 sm:px-10',
-                align === 'end' ? 'items-end' : align === 'start' ? 'items-start' : 'items-center',
-                chromeLessOnMobile && 'max-sm:min-h-0 max-sm:py-8',
-              )
-            "
-          >
-            <component :is="previewIs" v-if="previewIs" :key="previewKey" v-bind="previewProps">
-              <template v-if="customizeOn && showCustomizeSlot">
-                {{ slotText }}
-              </template>
-            </component>
-          </div>
-        </DocsScrollArea>
+          <component :is="component" v-bind="props" />
+        </div>
 
-        <!-- Outside the scrollport so replay and controls stay put while the preview scrolls. -->
         <div v-if="showToolbar" class="absolute top-3 right-3 z-10 flex items-center gap-2">
           <Button
-            v-if="replayOn"
+            v-if="replay"
             type="button"
             variant="ghost"
             size="icon"
@@ -281,14 +193,12 @@ watch(controlsOpen, async (open) => {
         :class="
           cn(
             'relative w-0 shrink-0 overflow-hidden opacity-0 max-md:h-0 max-md:w-full md:min-h-0 md:self-stretch',
-            'max-h-[min(80svh,56rem)]',
           )
         "
         :initial="false"
         :animate="panelShellAnimate"
         :transition="panelShellTransition"
         :inert="!controlsOpen"
-        @animation-complete="onPanelShellAnimationComplete"
       >
         <motion.div
           class="absolute inset-0 left-0 flex min-h-0 flex-col p-1.5 max-md:inset-x-0 max-md:pt-0 md:w-62.5 md:pl-0"
@@ -297,12 +207,12 @@ watch(controlsOpen, async (open) => {
           :transition="panelBodyTransition"
         >
           <PreviewControlsPanel
-            v-if="showPanelBody && controls"
+            v-if="controls"
             :panel-id="panelId"
             :controls="controls"
-            :show-copy="Boolean(copySource)"
-            :source="copySource"
+            show-reset
             @change="setControl"
+            @reset="resetControls"
           />
         </motion.div>
       </motion.div>

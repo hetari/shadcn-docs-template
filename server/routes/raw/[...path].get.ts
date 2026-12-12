@@ -1,6 +1,6 @@
 import { queryCollection } from "@nuxt/content/server";
+import { MD_EXT_RE } from "~~/shared/regexp/surface";
 import { createError, defineEventHandler, getRouterParam } from "nuxt/server";
-import { MD_EXT_RE } from "~/lib/regexp/content";
 
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, "path", { decode: true });
@@ -13,7 +13,9 @@ export default defineEventHandler(async (event) => {
 
   const contentPath = `/${path.replace(MD_EXT_RE, "")}`;
 
-  const page = (await queryCollection(event as any, "content").path(contentPath).first()) as any;
+  const page = (await queryCollection(event as any, "content")
+    .path(contentPath)
+    .first()) as any;
 
   if (!page) {
     throw createError({

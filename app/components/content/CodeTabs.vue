@@ -5,7 +5,7 @@ const { config } = useConfig();
 </script>
 
 <template>
-  <Tabs v-model="config.installationType" class="relative mt-6 w-full">
+  <Tabs v-model="config.installationType" :unmount-on-hide="false" class="relative mt-6 w-full">
     <slot />
   </Tabs>
 </template>
